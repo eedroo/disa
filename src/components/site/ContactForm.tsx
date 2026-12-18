@@ -84,7 +84,7 @@ export function ContactForm({
 
   if (state?.ok) {
     return (
-      <div ref={sentRef} tabIndex={-1} role="status" className="grid gap-4 bg-surface p-8 outline-none sm:p-12">
+      <div ref={sentRef} tabIndex={-1} role="status" className="grid max-w-[36em] gap-4 bg-surface p-8 outline-none sm:p-12">
         <h2 className="t-display-m">{labels.successTitle}</h2>
         <p className="t-body">{labels.successText}</p>
         <p>
@@ -106,7 +106,7 @@ export function ContactForm({
   const described = (k: keyof ContactFieldErrors) => (errors[k] ? { "aria-invalid": true as const, "aria-describedby": `f-${k}-error` } : {});
 
   return (
-    <form ref={formRef} action={action} onSubmit={validate} noValidate className="grid gap-10">
+    <form ref={formRef} action={action} onSubmit={validate} noValidate className="grid max-w-[36em] gap-8">
       <input type="hidden" name="t" value={startedAt} />
       {item && isArtwork && <input type="hidden" name="item" value={item.slug} />}
       {/* Honeypot: hidden from people, filled by bots */}
@@ -173,7 +173,7 @@ export function ContactForm({
       </div>
 
       <div className="grid gap-2">
-        <label className="flex cursor-pointer items-start gap-3 text-sm text-muted">
+        <label className="flex max-w-[34em] cursor-pointer items-start gap-3 text-sm text-subtle">
           <input
             type="checkbox"
             name="privacy"

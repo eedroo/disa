@@ -46,7 +46,7 @@ export default async function AboutPage() {
 
       {/* 02 The artist — studio and process */}
       <section className="px-[var(--page-padding)] pt-[var(--section-spacing)]">
-        <div className="grid gap-12 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-24">
+        <div className="grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-24">
           <div className="grid max-w-[34rem] content-start gap-6" data-reveal>
             <h2 className="t-display-m">{t.artist.title}</h2>
             <Copy paragraphs={t.artist.paragraphs} />

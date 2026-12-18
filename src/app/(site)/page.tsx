@@ -127,7 +127,7 @@ export default async function HomePage() {
               </span>
             )}
           </div>
-          <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <ul className="grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-6">
             {t.instagram.posts.map((post, i) => (
               <li key={post.slot} data-reveal>
                 <a href={instagram ?? "#"} target="_blank" rel="noopener noreferrer" aria-label={`${post.alt} ${i + 1} on Instagram`} className="block">

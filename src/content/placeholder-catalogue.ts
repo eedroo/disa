@@ -17,7 +17,8 @@ export type PlaceholderWork = {
   dimensions: string;
   availability: "Available" | "Unavailable";
   collection: string | null;
-  featured?: boolean;
+  /** Order on the Home: 1 = hero, 2–5 = Selected Works (as in the Home prototype) */
+  featured?: number;
   art: Omit<PaintingSpec, "seed">;
 };
 
@@ -31,12 +32,12 @@ export const placeholderCollections: PlaceholderCollection[] = [
 ];
 
 export const placeholderWorks: PlaceholderWork[] = [
-  { slug: "the-quiet-hour", title: "The Quiet Hour", year: "2026", medium: "Oil on canvas", dimensions: "120 × 90 cm", availability: "Available", collection: "new-paintings-2026", featured: true, art: { ratio: [4, 5], style: "blobs", palette: 0 } },
-  { slug: "low-tide", title: "Low Tide", year: "2026", medium: "Acrylic on linen", dimensions: "100 × 150 cm", availability: "Available", collection: "new-paintings-2026", featured: true, art: { ratio: [3, 2], style: "fields", palette: 5 } },
-  { slug: "night-orchard", title: "Night Orchard", year: "2026", medium: "Oil on canvas", dimensions: "80 × 60 cm", availability: "Unavailable", collection: "new-paintings-2026", featured: true, art: { ratio: [3, 4], style: "botanical", palette: 2 } },
-  { slug: "small-fire", title: "Small Fire", year: "2026", medium: "Oil and pastel on paper", dimensions: "", availability: "Available", collection: "new-paintings-2026", featured: true, art: { ratio: [1, 1], style: "strokes", palette: 3 } },
+  { slug: "the-quiet-hour", title: "The Quiet Hour", year: "2026", medium: "Oil on canvas", dimensions: "120 × 90 cm", availability: "Available", collection: "new-paintings-2026", featured: 1, art: { ratio: [4, 5], style: "blobs", palette: 0 } },
+  { slug: "low-tide", title: "Low Tide", year: "2026", medium: "Acrylic on linen", dimensions: "100 × 150 cm", availability: "Available", collection: "new-paintings-2026", featured: 3, art: { ratio: [3, 2], style: "fields", palette: 5 } },
+  { slug: "night-orchard", title: "Night Orchard", year: "2026", medium: "Oil on canvas", dimensions: "80 × 60 cm", availability: "Unavailable", collection: "new-paintings-2026", featured: 2, art: { ratio: [3, 4], style: "botanical", palette: 2 } },
+  { slug: "small-fire", title: "Small Fire", year: "2026", medium: "Oil and pastel on paper", dimensions: "", availability: "Available", collection: "new-paintings-2026", featured: 4, art: { ratio: [1, 1], style: "strokes", palette: 3 } },
   { slug: "between-rooms", title: "Between Rooms", year: "2025", medium: "Mixed media on canvas", dimensions: "90 × 60 cm", availability: "Available", collection: "new-paintings-2026", art: { ratio: [2, 3], style: "line", palette: 1 } },
-  { slug: "aunts-garden", title: "Aunt’s Garden", year: "2025", medium: "Oil on canvas", dimensions: "100 × 125 cm", availability: "Unavailable", collection: "earlier-works", featured: true, art: { ratio: [5, 4], style: "botanical", palette: 7 } },
+  { slug: "aunts-garden", title: "Aunt’s Garden", year: "2025", medium: "Oil on canvas", dimensions: "100 × 125 cm", availability: "Unavailable", collection: "earlier-works", featured: 5, art: { ratio: [5, 4], style: "botanical", palette: 7 } },
   { slug: "yellow-weather", title: "Yellow Weather", year: "2025", medium: "Acrylic on canvas", dimensions: "100 × 80 cm", availability: "Available", collection: "earlier-works", art: { ratio: [4, 5], style: "strokes", palette: 6 } },
   { slug: "still-almost", title: "Still, Almost", year: "2024", medium: "Oil on board", dimensions: "", availability: "Unavailable", collection: "earlier-works", art: { ratio: [16, 9], style: "fields", palette: 4 } },
   { slug: "undertow", title: "Undertow", year: "2024", medium: "Oil on canvas", dimensions: "120 × 90 cm", availability: "Available", collection: null, art: { ratio: [3, 4], style: "blobs", palette: 5 } },

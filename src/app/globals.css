@@ -280,3 +280,12 @@ html.intro [data-hero-step] { opacity: 0; }
 .garden .bk { opacity: 0; }
 html.intro .garden .part { transform: none; }
 html.intro .garden .bk { opacity: 1; }
+
+/* ---------- DS refinements (bundle.css parity) ---------- */
+.text-link--quiet { color: var(--color-muted); }
+.text-link--quiet:hover { color: var(--color-ink); }
+.field-input:hover { border-bottom-color: var(--color-muted); }
+.field-input:focus:hover { border-bottom-color: var(--color-ink); }
+/* DS CollectionHeader: a pause before each collection — 128 mobile, 256 desktop */
+.collection-gap { margin-top: 128px; }
+@media (min-width: 1024px) { .collection-gap { margin-top: 256px; } }

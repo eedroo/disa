@@ -17,9 +17,9 @@ export function WorksSequence({ list, priorityFirst }: { list: Item[]; priorityF
 /** DS CollectionHeader: a fine rule, the collection name and, if any, one line of introduction. */
 export function CollectionHeader({ id, title, text, children }: { id?: string; title: string; text?: string; children?: React.ReactNode }) {
   return (
-    <header id={id} className="mx-[var(--page-padding)] mb-16 mt-[var(--section-spacing)] grid max-w-[44em] gap-4 border-t border-line pt-8 lg:mb-24" data-reveal>
+    <header id={id} className="collection-gap mx-[var(--page-padding)] mb-16 grid max-w-[44em] gap-4 border-t border-line pt-8 lg:mb-24" data-reveal>
       <h2 className="t-display-m">{title}</h2>
-      {text && <p className="text-muted">{text}</p>}
+      {text && <p className="t-body-l text-muted">{text}</p>}
       {children}
     </header>
   );

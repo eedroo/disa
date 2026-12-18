@@ -73,7 +73,7 @@ export default async function ItemPage({ params }: Props) {
         </div>
 
         {/* 01 + 03 Information and availability */}
-        <div className="grid gap-10 lg:sticky lg:top-[calc(var(--header-h)+40px)]">
+        <div className="grid max-w-[26em] gap-10 lg:sticky lg:top-[calc(var(--header-h)+40px)]">
           <Link href={itemConfig.basePath} className="t-label text-muted transition-colors hover:text-ink">
             ← {t.item.back}
           </Link>
@@ -107,7 +107,9 @@ export default async function ItemPage({ params }: Props) {
               <p className={`status-label ${unavailable ? "" : "text-ink"}`}>{state.status}</p>
               <p className="text-muted">{state.text}</p>
               <p className="mt-2">
-                <TextLink href={unavailable ? "/contact#message" : enquireHref}>{state.cta}</TextLink>
+                <TextLink href={unavailable ? "/contact#message" : enquireHref} quiet={unavailable}>
+                  {state.cta}
+                </TextLink>
               </p>
             </div>
           )}
@@ -116,7 +118,7 @@ export default async function ItemPage({ params }: Props) {
 
       {/* 02 Detail images */}
       {details.length > 0 && (
-        <div className="grid max-w-[1200px] grid-cols-2 gap-6 px-[var(--page-padding)] pt-24 lg:pt-32">
+        <div className="grid max-w-[1200px] grid-cols-2 gap-6 lg:gap-12 px-[var(--page-padding)] pt-24 lg:pt-32">
           {details.map((d, i) => (
             <div key={i} data-reveal>
               {"index" in d ? (

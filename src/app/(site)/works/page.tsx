@@ -51,13 +51,10 @@ export default async function WorksPage() {
               </p>
             </div>
             <ul className="border-t border-line">
-              {grouped.map(({ collection: c, items }) => (
+              {grouped.map(({ collection: c }) => (
                 <li key={c.id} className="border-b border-line">
-                  <Link href={`${itemConfig.collections.basePath}/${c.slug}`} className="group flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-6">
+                  <Link href={`${itemConfig.collections.basePath}/${c.slug}`} className="group flex items-baseline justify-between gap-6 py-6">
                     <span className="t-title decoration-1 underline-offset-[6px] group-hover:underline">{c.title}</span>
-                    <span className="t-caption">
-                      {items.length} {items.length === 1 ? "work" : "works"}
-                    </span>
                   </Link>
                 </li>
               ))}
