@@ -15,6 +15,8 @@ import { paintingSvg } from "@/lib/placeholder-art";
  * as a real image, so they can be edited in the backoffice and their photos
  * swapped one by one. Safe to run again: anything whose slug already exists is left as it is.
  */
+const reason = (err: unknown) => (err instanceof Error ? err.message : String(err)).slice(0, 300);
+
 export async function importExamples(_: FormState, _fd: FormData): Promise<FormState> {
   return handle(async () => {
     await requireAdmin();
@@ -41,23 +43,35 @@ export async function importExamples(_: FormState, _fd: FormData): Promise<FormS
     const existing = new Set((await q<{ slug: string }[]>`SELECT slug FROM items`).map((r) => r.slug));
     const todo = ordered.filter(({ w }) => !existing.has(w.slug));
 
-    // paint and store the pictures a few at a time (the brush filters are CPU-heavy)
-    const urls = new Map<string, string>();
-    for (let k = 0; k < todo.length; k += 4) {
-      await Promise.all(
-        todo.slice(k, k + 4).map(async ({ w, i }) => {
-          // the same painting the site shows as a placeholder (same seed), as a real image file
-          const spec = { ...w.art, seed: 101 + i * 37 };
-          const [rw, rh] = spec.ratio;
-          const long = 1400;
-          const size = rw >= rh ? { width: long, height: Math.round((long * rh) / rw) } : { width: Math.round((long * rw) / rh), height: long };
-          const webp = await sharp(Buffer.from(paintingSvg(spec, w.title))).resize(size).webp({ quality: 84 }).toBuffer();
-          urls.set(w.slug, await storeFile(`works/${w.slug}.webp`, webp, "image/webp"));
-        }),
-      );
-    }
-
-    for (const { w } of todo) {
+    // One work at a time, each saved as soon as it is ready, so a slow or failed step never
+    // loses what was already done; stops before the function time limit and asks for another click.
+    const started = Date.now();
+    let done = 0;
+    for (const { w, i } of todo) {
+      if (Date.now() - started > 35_000) break;
+      // the same painting the site shows as a placeholder (same seed), as a real image file
+      const spec = { ...w.art, seed: 101 + i * 37 };
+      const [rw, rh] = spec.ratio;
+      const long = 1400;
+      const size = rw >= rh ? { width: long, height: Math.round((long * rh) / rw) } : { width: Math.round((long * rw) / rh), height: long };
+      let webp: Buffer;
+      try {
+        webp = await sharp(Buffer.from(paintingSvg(spec, w.title))).resize(size).webp({ quality: 84 }).toBuffer();
+      } catch (err) {
+        console.error("[import] painting", w.slug, err);
+        throw new FormError(`Could not create the picture for “${w.title}”: ${reason(err)}`);
+      }
+      let url: string;
+      try {
+        url = await storeFile(`works/${w.slug}.webp`, webp, "image/webp");
+      } catch (err) {
+        console.error("[import] storage", w.slug, err);
+        throw new FormError(
+          `Could not save the picture for “${w.title}” in Vercel Blob: ${reason(err)}` +
+            (done ? ` (${done} works were imported before this.)` : ".") +
+            " Check that the Blob store is Public and connected to this project, then redeploy.",
+        );
+      }
       const fields = { year: w.year, medium: w.medium, dimensions: w.dimensions, availability: w.availability };
       const collectionId = w.collection ? (collectionIds.get(w.collection) ?? null) : null;
       await q.begin(async (tx) => {
@@ -66,13 +80,15 @@ export async function importExamples(_: FormState, _fd: FormData): Promise<FormS
           VALUES (${w.slug}, ${w.title}, ${collectionId}, ${tx.json(fields)}, true, ${Boolean(w.featured)}, ${position})
           ON CONFLICT (slug) DO NOTHING
           RETURNING id`;
-        if (item) await tx`INSERT INTO item_images (item_id, url, alt, position) VALUES (${item.id}, ${urls.get(w.slug)!}, ${`${w.title}, painting by Disa`}, 0)`;
+        if (item) await tx`INSERT INTO item_images (item_id, url, alt, position) VALUES (${item.id}, ${url}, ${`${w.title}, painting by Disa`}, 0)`;
       });
       position += 1;
+      done += 1;
     }
 
     revalidateSite();
     if (!todo.length) return "The examples were already imported. Nothing changed.";
+    if (done < todo.length) return `${done} of ${todo.length} works imported. Click the button again to import the rest.`;
     redirect("/admin/items");
   });
 }
