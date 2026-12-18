@@ -6,7 +6,9 @@
 import "server-only";
 import { cache } from "react";
 import { items as itemConfig, type ItemField } from "@/config/items";
+import { placeholderCollections, placeholderWorks } from "@/content/placeholder-catalogue";
 import { sql } from "@/lib/db";
+import type { PaintingSpec } from "@/lib/placeholder-art";
 
 export type ItemImage = { id: number; url: string; alt: string };
 
@@ -19,6 +21,35 @@ export type Collection = {
   count: number;
 };
 
+/* ───────────── Placeholder catalogue (src/content/placeholder-catalogue.ts) ───────────── */
+
+const PLACEHOLDER_IDS = 900000;
+
+const placeholderItems: Item[] = placeholderWorks.map((w, i) => {
+  const ci = placeholderCollections.findIndex((c) => c.slug === w.collection);
+  return {
+    id: PLACEHOLDER_IDS + i,
+    slug: w.slug,
+    title: w.title,
+    summary: "",
+    description: "",
+    fields: { year: w.year, medium: w.medium, dimensions: w.dimensions, availability: w.availability },
+    featured: Boolean(w.featured),
+    collection: ci >= 0 ? { id: PLACEHOLDER_IDS + ci, slug: placeholderCollections[ci].slug, title: placeholderCollections[ci].title } : null,
+    images: [],
+    art: { ...w.art, seed: 101 + i * 37 },
+  };
+});
+
+const placeholderCollectionList: Collection[] = placeholderCollections.map((c, i) => ({
+  id: PLACEHOLDER_IDS + i,
+  slug: c.slug,
+  title: c.title,
+  description: c.description,
+  cover: null,
+  count: placeholderItems.filter((it) => it.collection?.slug === c.slug).length,
+}));
+
 export type Item = {
   id: number;
   slug: string;
@@ -29,6 +60,8 @@ export type Item = {
   featured: boolean;
   collection: { id: number; slug: string; title: string } | null;
   images: ItemImage[];
+  /** Placeholder catalogue only: the generated painting shown instead of photos */
+  art?: PaintingSpec;
 };
 
 async function fromDb<T>(label: string, query: () => Promise<T>, fallback: T): Promise<T> {
@@ -60,8 +93,18 @@ const toItem = (r: ItemRow): Item => ({
   images: r.images ?? [],
 });
 
-/** Every published item, in the order set in the backoffice. */
-export const getPublishedItems = cache(
+/** Every published item, in the order set in the backoffice (or the placeholder catalogue while there is none). */
+export const getPublishedItems = cache(async (): Promise<Item[]> => {
+  const real = await getRealItems();
+  return real.length === 0 && itemConfig.placeholderCatalogue ? placeholderItems : real;
+});
+
+/** True while the site shows the placeholder catalogue. */
+export async function usingPlaceholders(): Promise<boolean> {
+  return itemConfig.placeholderCatalogue && (await getRealItems()).length === 0;
+}
+
+const getRealItems = cache(
   (): Promise<Item[]> =>
     fromDb(
       "items",
@@ -92,11 +135,14 @@ export async function getItem(slug: string): Promise<Item | null> {
 }
 
 /** Published collections that have at least one published item. */
-export const getCollections = cache(
+export const getCollections = cache(async (): Promise<Collection[]> => {
+  if (!itemConfig.collections.enabled) return [];
+  return (await usingPlaceholders()) ? placeholderCollectionList : getRealCollections();
+});
+
+const getRealCollections = cache(
   (): Promise<Collection[]> =>
-    !itemConfig.collections.enabled
-      ? Promise.resolve([])
-      : fromDb(
+    fromDb(
           "collections",
           async () => [
             ...(await sql!<Collection[]>`
@@ -145,7 +191,15 @@ export function cardLine(item: Item): string {
 
 export function cardBadge(item: Item): string | null {
   const f = itemConfig.fields.find((x) => x.badge && x.type === "select");
-  return f ? formatField(f, item.fields[f.key]) : null;
+  const value = f ? formatField(f, item.fields[f.key]) : null;
+  if (!f || !value) return null;
+  return !f.badgeValues || f.badgeValues.includes(value) ? value : null;
+}
+
+/** Value of the availability field (Available / Unavailable), if the site has one. */
+export function availability(item: Item): string | null {
+  const v = item.fields.availability;
+  return typeof v === "string" && v ? v : null;
 }
 
 /** Select fields offered as filters on the works page, with the values in use. */

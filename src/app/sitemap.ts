@@ -10,7 +10,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const url = (path: string) => new URL(path, site.url).toString();
   const [list, collections] = await Promise.all([getPublishedItems(), getCollections()]);
   return [
-    ...navigation.map((n) => ({ url: url(n.href), changeFrequency: "monthly" as const, priority: n.href === "/" ? 1 : 0.7 })),
+    { url: url("/"), changeFrequency: "monthly" as const, priority: 1 },
+    ...navigation.map((n) => ({ url: url(n.href), changeFrequency: "monthly" as const, priority: 0.7 })),
     ...collections.map((c) => ({ url: url(`${itemConfig.collections.basePath}/${c.slug}`), changeFrequency: "monthly" as const, priority: 0.6 })),
     ...list.map((i) => ({ url: url(`${itemConfig.basePath}/${i.slug}`), changeFrequency: "monthly" as const, priority: 0.6 })),
     ...legalLinks.map((l) => ({ url: url(l.href), changeFrequency: "yearly" as const, priority: 0.2 })),

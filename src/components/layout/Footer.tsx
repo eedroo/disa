@@ -2,53 +2,62 @@ import Link from "next/link";
 import { legalLinks, navigation, site } from "@/config/site";
 import { getChannels } from "@/lib/settings";
 import { getTexts } from "@/lib/texts";
-import { channelLinkProps } from "./SocialLinks";
 
-function FooterList({ title, items }: { title: string; items: { label: string; href: string; external?: boolean }[] }) {
-  if (items.length === 0) return null;
-  return (
-    <div>
-      <p className="eyebrow text-muted">{title}</p>
-      <ul className="mt-5 space-y-3 text-sm text-ink/80">
-        {items.map((i) => (
-          <li key={i.label}>
-            {i.external ? (
-              <a href={i.href} {...channelLinkProps(i.href)} className="transition hover:text-accent">
-                {i.label}
-              </a>
-            ) : (
-              <Link href={i.href} className="transition hover:text-accent">
-                {i.label}
-              </Link>
-            )}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
+/** DS Footer (copy V1): wordmark, "Paintings & Works / Based in Portugal.", menu, Instagram · Email, rights. */
 export async function Footer() {
-  const [{ social, contact }, texts] = await Promise.all([getChannels(), getTexts("site")]);
-  const year = new Date().getFullYear();
+  const [{ social, contact }, t] = await Promise.all([getChannels(), getTexts("site")]);
+  const instagram = social.find((c) => c.key === "instagram_url");
+  const email = contact.find((c) => c.key === "email");
+  const link = "transition-colors duration-[var(--dur-hover)] hover:text-ink";
+
   return (
-    <footer className="border-t border-line">
-      <div className="container-site grid gap-12 py-16 md:grid-cols-2 lg:grid-cols-[1.6fr_repeat(4,1fr)] lg:py-20">
-        <div>
-          <Link href="/" className="font-display text-3xl">
+    <footer className="mt-[var(--section-spacing)] border-t border-line">
+      <div className="grid grid-cols-2 gap-10 px-[var(--page-padding)] pb-10 pt-16 text-sm text-subtle lg:grid-cols-4 lg:pt-24">
+        <div className="col-span-2 lg:col-span-1">
+          <Link href="/" className="wordmark" aria-label={`${site.name}, home`}>
             {site.name}
           </Link>
-          <p className="mt-3 max-w-xs text-sm text-muted">{texts.tagline}</p>
+          <p className="mt-3">
+            {t.tagline}
+            <br />
+            {t.footer.location}
+          </p>
         </div>
-        <FooterList title={texts.footer.navigation} items={navigation.map((n) => ({ ...n }))} />
-        <FooterList title={texts.footer.contact} items={contact.map(({ display, href }) => ({ label: display, href, external: true }))} />
-        <FooterList title={texts.footer.social} items={social.map(({ label, href }) => ({ label, href, external: true }))} />
-        <FooterList title={texts.footer.legal} items={legalLinks.map((l) => ({ ...l }))} />
-      </div>
-      <div className="border-t border-line">
-        <p className="container-site py-6 text-[0.6875rem] uppercase tracking-[0.18em] text-muted">
-          © {year} {site.name}. {texts.footer.rights}
-        </p>
+        <nav aria-label="Footer">
+          <ul className="grid gap-1">
+            {navigation.map((n) => (
+              <li key={n.href}>
+                <Link href={n.href} className={link}>
+                  {n.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <ul className="grid content-start gap-1" aria-label="Elsewhere">
+          {instagram && (
+            <li>
+              <a href={instagram.href} target="_blank" rel="noopener noreferrer me" className={link}>
+                {t.footer.instagram}
+              </a>
+            </li>
+          )}
+          {email && (
+            <li>
+              <a href={email.href} className={link}>
+                {t.footer.email}
+              </a>
+            </li>
+          )}
+        </ul>
+        <div className="col-span-2 grid content-start gap-1 lg:col-span-1">
+          <p>{t.footer.rights}</p>
+          {legalLinks.map((l) => (
+            <Link key={l.href} href={l.href} className={link}>
+              {l.label}
+            </Link>
+          ))}
+        </div>
       </div>
     </footer>
   );

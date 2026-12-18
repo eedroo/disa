@@ -2,52 +2,77 @@
 
 import { contactForm, site } from "@/config/site";
 import { sql } from "@/lib/db";
+import { getItem } from "@/lib/items";
 import { getSettings } from "@/lib/settings";
+import { getTexts } from "@/lib/texts";
 
-export type ContactState = { ok?: boolean; error?: string } | undefined;
+export type ContactFieldErrors = Partial<Record<"name" | "email" | "topic" | "message" | "privacy", string>>;
+export type ContactState = { ok?: boolean; error?: string; fields?: ContactFieldErrors } | undefined;
 
 const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 const field = (fd: FormData, key: string, max: number) => String(fd.get(key) ?? "").trim().slice(0, max);
 
 /**
- * Public contact form. Stores the message (backoffice → Messages) and, when
- * RESEND_API_KEY is set, also emails it to the address in Links & contacts.
- * Spam: a hidden honeypot field and a minimum time on the page.
+ * The single public contact form (Contact & CRM functional spec V1).
+ * Validates on the server, stores the enquiry (Backoffice → Messages) and then,
+ * when RESEND_API_KEY is set, notifies Disa by email. A failed email never loses the enquiry.
+ * Spam: hidden honeypot, minimum time on the page, and at most 5 messages per email per hour.
  */
 export async function sendMessage(_: ContactState, fd: FormData): Promise<ContactState> {
-  // Bots fill every field or submit instantly; pretend it worked.
+  const { errors } = (await getTexts("contact")).form;
+
+  // Bots fill every field or submit instantly: pretend it worked.
   const startedAt = Number(fd.get("t"));
   if (field(fd, "website", 200) || (startedAt && Date.now() - startedAt < 2500)) return { ok: true };
 
   const name = field(fd, "name", 120);
   const email = field(fd, "email", 200).toLowerCase();
-  const topicRaw = field(fd, "topic", 120);
-  const topic = (contactForm.topics as readonly string[]).includes(topicRaw) ? topicRaw : contactForm.topics[0];
+  const topic = field(fd, "topic", 120);
   const body = field(fd, "message", 5000);
+  const privacy = fd.get("privacy") === "on";
   const itemSlug = field(fd, "item", 160);
-  if (!name || !email || !body) return { error: "Please fill in your name, email and message." };
-  if (!isEmail(email)) return { error: "Please enter a valid email address." };
-  if (!sql) return { error: "The form is not connected yet. Please write by email." };
+  const artworkText = field(fd, "artwork", 200);
+
+  const fields: ContactFieldErrors = {};
+  if (!name) fields.name = errors.name;
+  if (!isEmail(email)) fields.email = errors.email;
+  if (!(contactForm.topics as readonly string[]).includes(topic)) fields.topic = errors.validation;
+  if (!body) fields.message = errors.message;
+  if (!privacy) fields.privacy = errors.privacy;
+  if (Object.keys(fields).length) return { error: errors.validation, fields };
+
+  // The artwork reference must be a published work (placeholders included while there is no catalogue).
+  const item = itemSlug ? await getItem(itemSlug) : null;
+  if (itemSlug && !item) return { error: errors.validation };
+  const itemId = item && item.id < 900000 ? item.id : null;
+  const itemTitle = item?.title ?? (topic === contactForm.itemTopic && artworkText ? artworkText : null);
+
+  if (!sql) return { error: errors.submission };
 
   try {
-    const [item] = itemSlug ? await sql<{ id: number; title: string }[]>`SELECT id, title FROM items WHERE slug = ${itemSlug} AND published` : [];
+    const [{ recent }] = await sql<{ recent: number }[]>`
+      SELECT count(*)::int AS recent FROM messages WHERE email = ${email} AND created_at > now() - interval '1 hour'`;
+    if (recent >= 5) return { error: errors.submission };
+
     await sql`
       INSERT INTO messages (name, email, topic, item_id, item_title, body)
-      VALUES (${name}, ${email}, ${topic}, ${item?.id ?? null}, ${item?.title ?? null}, ${body})`;
-    await notify({ name, email, topic, body, item: item?.title });
-    return { ok: true };
+      VALUES (${name}, ${email}, ${topic}, ${itemId}, ${itemTitle}, ${body})`;
   } catch (err) {
     console.error("[contact]", err);
-    return { error: "Your message could not be sent. Please try again or write by email." };
+    return { error: errors.submission };
   }
+
+  await notify({ name, email, topic, body, item: itemTitle ?? undefined, itemSlug: item?.slug });
+  return { ok: true };
 }
 
-/** Optional email notification via Resend (https://resend.com). Never fails the form. */
-async function notify(m: { name: string; email: string; topic: string; body: string; item?: string }) {
+/** Email notification via Resend (https://resend.com), after the enquiry is saved. Never fails the form. */
+async function notify(m: { name: string; email: string; topic: string; body: string; item?: string; itemSlug?: string }) {
   const key = process.env.RESEND_API_KEY;
   const from = process.env.CONTACT_FROM_EMAIL;
   const to = process.env.CONTACT_TO_EMAIL || (await getSettings()).email;
   if (!key || !from || !to) return;
+  const itemLine = m.item ? `Artwork: ${m.item}${m.itemSlug ? ` — ${new URL(`/works/${m.itemSlug}`, site.url)}` : ""}\n` : "";
   try {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -56,8 +81,8 @@ async function notify(m: { name: string; email: string; topic: string; body: str
         from,
         to,
         reply_to: m.email,
-        subject: `[${site.name}] ${m.topic}${m.item ? ` — ${m.item}` : ""}`,
-        text: `${m.name} <${m.email}>\n${m.topic}${m.item ? ` · ${m.item}` : ""}\n\n${m.body}`,
+        subject: `New enquiry — ${m.topic} — ${m.name}`,
+        text: `Name: ${m.name}\nEmail: ${m.email}\nEnquiry type: ${m.topic}\n${itemLine}Date: ${new Date().toISOString()}\n\n${m.body}\n\nOpen in the backoffice: ${new URL("/admin/messages", site.url)}`,
       }),
       signal: AbortSignal.timeout(8000),
     });

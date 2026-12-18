@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { isGif, type ImageContent } from "@/lib/images";
 import { getMediaOverrides } from "@/lib/media-slots";
+import { paintingSvg, type PaintingSpec } from "@/lib/placeholder-art";
 
 type Props = {
   image: ImageContent;
@@ -9,6 +10,12 @@ type Props = {
   priority?: boolean;
   /** Placeholder mood while final photography is not in place */
   tone?: "light" | "dark";
+  /**
+   * While there is no photo: a generated picture instead of the flat placeholder
+   * (DS: muted greys for photos, varied palettes for painting details/Instagram).
+   * `caption` is written on it, e.g. "Portrait placeholder".
+   */
+  placeholder?: { art: PaintingSpec; caption?: string };
 };
 
 /**
@@ -17,7 +24,7 @@ type Props = {
  * `image.fallback` (a slot whose photo is borrowed until this one has its own),
  * or a neutral placeholder naming the slot (so it is easy to find in the backoffice).
  */
-export async function EditorialImage({ image: given, className = "", sizes = "100vw", priority, tone = "light" }: Props) {
+export async function EditorialImage({ image: given, className = "", sizes = "100vw", priority, tone = "light", placeholder }: Props) {
   const overrides = await getMediaOverrides();
   const own = given.slot ? overrides.get(given.slot) : undefined;
   const borrowed = given.fallback ? overrides.get(given.fallback.slot) : undefined;
@@ -37,27 +44,25 @@ export async function EditorialImage({ image: given, className = "", sizes = "10
     );
   }
 
-  const gradient =
-    tone === "dark"
-      ? "linear-gradient(135deg, var(--color-ink-soft) 0%, var(--color-ink) 100%)"
-      : "linear-gradient(135deg, var(--color-accent-soft) 0%, var(--color-line) 100%)";
+  if (placeholder) {
+    return (
+      <div
+        data-placeholder="image"
+        title={image.slot ? `Image place: ${image.slot}` : undefined}
+        className={`${position} overflow-hidden bg-placeholder [&>svg]:block [&>svg]:size-full ${className}`}
+        dangerouslySetInnerHTML={{ __html: paintingSvg(placeholder.art, image.alt, { caption: placeholder.caption, key: image.slot }) }}
+      />
+    );
+  }
 
   return (
     <div
       role="img"
       aria-label={image.alt}
       data-placeholder="image"
-      className={`${position} overflow-hidden ${className}`}
-      style={{ background: gradient }}
+      className={`${position} overflow-hidden ${tone === "dark" ? "bg-ink-soft" : "bg-placeholder"} ${className}`}
     >
-      <div
-        className="absolute inset-0 opacity-[0.18] mix-blend-overlay"
-        style={{
-          backgroundImage:
-            "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")",
-        }}
-      />
-      <span className={`absolute bottom-3 left-3 text-[0.625rem] uppercase tracking-[0.2em] ${tone === "dark" ? "text-paper/40" : "text-ink/35"}`}>
+      <span className={`absolute bottom-3 left-3 text-xs ${tone === "dark" ? "text-paper/60" : "text-subtle"}`}>
         {image.slot ? `Image · ${image.slot}` : "Image"}
       </span>
     </div>

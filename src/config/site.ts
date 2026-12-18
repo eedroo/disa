@@ -10,20 +10,19 @@ import { items } from "./items";
 
 export const site = {
   /** Shown in the header, footer, backoffice and page titles */
-  name: "Studio Name",
+  name: "Disa",
   /** Short line under the name in the footer (editable in Texts → All pages) */
-  tagline: "Selected works and projects.",
+  tagline: "Paintings & Works",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   /** <html lang> and Open Graph locale */
   lang: "en",
   locale: "en_GB",
   /** Browser UI colour on phones; match --color-paper in globals.css */
-  themeColor: "#f5f3ef",
+  themeColor: "#f4f0e8",
 } as const;
 
 /** Main menu. The works entry follows src/config/items.ts. */
 export const navigation = [
-  { label: "Home", href: "/" },
   { label: items.plural, href: items.basePath },
   { label: "About", href: "/about" },
   { label: "Contact", href: "/contact" },
@@ -47,20 +46,19 @@ export type ChannelDef = {
 };
 
 export const channels: ChannelDef[] = [
-  { key: "email", label: "Email", kind: "email", group: "contact", icon: "mail", default: "hello@example.com" },
-  { key: "phone", label: "Phone", kind: "phone", group: "contact", icon: "phone", default: "" },
-  { key: "instagram_url", label: "Instagram", kind: "url", group: "social", icon: "instagram", default: "" },
-  { key: "facebook_url", label: "Facebook", kind: "url", group: "social", icon: "facebook", default: "" },
-  { key: "linkedin_url", label: "LinkedIn", kind: "url", group: "social", icon: "linkedin", default: "" },
-  { key: "behance_url", label: "Behance", kind: "url", group: "social", icon: "behance", default: "" },
+  /* Disa's professional email is still to be created: empty = hidden on the site until saved in the backoffice. */
+  { key: "email", label: "Email", kind: "email", group: "contact", icon: "mail", default: "" },
+  { key: "instagram_url", label: "Instagram", kind: "url", group: "social", icon: "instagram", default: "https://www.instagram.com/auntiegriselda/" },
 ];
 
 /** Contact form. Messages are stored in the database and listed in the backoffice (Messages). */
 export const contactForm = {
-  /** Options of the "subject" select. The first one is preselected. */
-  topics: ["General enquiry", "Work enquiry", "Collaboration", "Press / Media"],
+  /** Enquiry types (Contact & CRM functional spec V1, 2.2). */
+  topics: ["Artwork enquiry", "Exhibition", "Collaboration", "Press / Media", "General enquiry"],
+  /** Preselected on the Contact page */
+  defaultTopic: "General enquiry",
   /** Preselected when the visitor arrives from a work's "Enquire" button */
-  itemTopic: "Work enquiry",
+  itemTopic: "Artwork enquiry",
 } as const;
 
 /** Backoffice behaviour */

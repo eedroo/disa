@@ -1,47 +1,92 @@
 @import "tailwindcss";
 
 /*
- * Design tokens — NEUTRAL DEFAULTS. Replace with the client's design system.
- * Every component uses these names (bg-paper, text-ink, border-line,
- * text-accent…), so changing the values here restyles the whole site and
- * backoffice. Fonts are loaded in src/app/layout.tsx.
+ * DISA design tokens — from the Disa design system V1 (tokens.json, theme "paper").
+ * The design system is the source of truth: change values there first, then here.
+ * Template names (paper, surface, ink, muted, line, accent…) are kept so the
+ * backoffice restyles itself; Disa-specific tokens are added below them.
  */
 @theme {
-  --color-paper: #f5f3ef;     /* page background */
-  --color-surface: #ffffff;   /* cards, inputs */
-  --color-ink: #1c1b19;       /* main text, dark sections */
-  --color-ink-soft: #3a3835;  /* hover on dark */
-  --color-muted: #77726a;     /* secondary text */
-  --color-line: #e2ddd4;      /* borders, dividers */
-  --color-accent: #8a6a4a;    /* links, highlights */
-  --color-accent-soft: #e9dfd2;
+  /* template names */
+  --color-paper: #f4f0e8;        /* DS paper — page background */
+  --color-surface: #ece6dc;      /* DS paper-raised — Instagram band, form success, admin cards */
+  --color-ink: #1e1b17;          /* DS ink */
+  --color-ink-soft: #3a352f;     /* hover on dark (admin) */
+  --color-muted: #5f584e;        /* DS ink-muted */
+  --color-line: #d9d2c6;         /* DS line (decorative only) */
+  --color-accent: #1e1b17;       /* no brand accent in the UI: links stay ink */
+  --color-accent-soft: #ece6dc;
 
-  --font-display: var(--font-display-face), Georgia, serif;
-  --font-body: var(--font-body-face), system-ui, sans-serif;
+  /* Disa additions */
+  --color-subtle: #6b6358;       /* DS ink-subtle — captions */
+  --color-line-strong: #857c6f;  /* DS line-strong — form controls */
+  --color-placeholder: #ddd6ca;  /* DS placeholder — image places without a photo */
+  --color-error: #8a3a26;        /* DS error — form validation only */
+  --color-chocolate: #3b2519;    /* DS chocolate — the wordmark, nothing else */
+  --color-on-foliage: #ece6db;   /* entrance animation only */
+  --color-foliage-900: #1c2620;
+  --color-foliage-700: #2f3f33;
+  --color-foliage-500: #4a5c48;
+  --color-foliage-300: #7d8a6c;
+  --color-bloom: #b88a80;
 
-  --container-site: 1440px;
+  --font-display: var(--font-display-face), Garamond, "Times New Roman", serif;
+  --font-body: var(--font-body-face), "Futura PT", "Helvetica Neue", Arial, sans-serif;
+
+  --container-site: 1600px;
+
+  --ease-garden: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-veil: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
 :root {
-  --page-padding: max(1.25rem, 5vw);
-  --section-spacing: clamp(64px, 9vw, 120px);
+  /* DS grid margins: 20 / 40 / 64 / 96 px */
+  --page-padding: 20px;
+  --section-spacing: 96px;      /* space-96 mobile, space-192 desktop between Home sections */
+  --works-gap: 64px;            /* space-64 mobile, space-128 desktop between works */
+  --header-h: 80px;
+
+  --fs-wordmark: clamp(64px, 10vw, 120px);
+  --fs-display-l: clamp(40px, 5.2vw, 64px);
+  --fs-statement: clamp(30px, 3.6vw, 44px);
+  --fs-display-m: clamp(30px, 3.2vw, 40px);
+  --fs-title: clamp(24px, 2.4vw, 28px);
+
+  --dur-hover: 400ms;
+  --dur-fade: 900ms;
+  --dur-reveal: 1400ms;
+  --dur-page: 700ms;
+  --rise: 16px;
+}
+@media (min-width: 600px) { :root { --page-padding: 40px; } }
+@media (min-width: 1024px) { :root { --page-padding: 64px; --section-spacing: 192px; --works-gap: 128px; } }
+@media (min-width: 1440px) { :root { --page-padding: 96px; } }
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-reveal: 1ms; --dur-hover: 1ms; --dur-page: 200ms; --rise: 0px; }
 }
 
 html {
-  scroll-behavior: smooth;
+  scroll-padding-top: var(--header-h);
 }
 
 body {
   background: var(--color-paper);
   color: var(--color-ink);
-  font-family: var(--font-body);
+  font: 400 16px/1.6 var(--font-body);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  overflow-x: clip;
 }
 
 ::selection {
   background: var(--color-ink);
   color: var(--color-paper);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 4px;
+  border-radius: 2px;
 }
 
 @layer components {
@@ -56,54 +101,182 @@ body {
     padding-block: var(--section-spacing);
   }
 
-  .eyebrow {
-    font-family: var(--font-body);
-    font-size: 0.6875rem;
+  /* ---------- DS type styles ---------- */
+  .t-display-l { font-family: var(--font-display); font-weight: 300; font-size: var(--fs-display-l); line-height: 1.05; letter-spacing: -0.01em; }
+  .t-statement { font-family: var(--font-display); font-weight: 300; font-style: italic; font-size: var(--fs-statement); line-height: 1.15; }
+  .t-display-m { font-family: var(--font-display); font-weight: 300; font-size: var(--fs-display-m); line-height: 1.1; }
+  .t-title { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-title); line-height: 1.2; }
+  .t-body-l { font-size: 18px; line-height: 1.65; max-width: 34em; }
+  .t-body { font-size: 16px; line-height: 1.6; max-width: 34em; }
+  .t-caption { font-size: 14px; line-height: 1.45; letter-spacing: 0.01em; color: var(--color-subtle); }
+  .t-label { font-size: 12px; line-height: 1.3; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; }
+
+  /* Template aliases, used by shared pages (404, privacy) and the backoffice */
+  .eyebrow { font-size: 12px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; }
+  .h1 { font-family: var(--font-display); font-weight: 300; font-size: var(--fs-display-l); line-height: 1.05; letter-spacing: -0.01em; }
+  .h2 { font-family: var(--font-display); font-weight: 300; font-size: var(--fs-display-m); line-height: 1.1; }
+  .h3 { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-title); line-height: 1.2; }
+  .body-copy { font-size: 16px; line-height: 1.6; }
+
+  /* ---------- Wordmark: the drawn DISA (Galeria) as a mask, in chocolate ---------- */
+  .wordmark {
+    display: inline-block;
+    width: 2.768em;
+    height: 0.648em;
+    font-size: 30px;
+    line-height: 1;
+    color: var(--color-chocolate);
+    background-color: currentColor;
+    -webkit-mask: url("/brand/disa-wordmark.svg") center / 100% 100% no-repeat;
+    mask: url("/brand/disa-wordmark.svg") center / 100% 100% no-repeat;
+    overflow: hidden;
+    white-space: nowrap;
+    text-indent: 200%;
+    text-decoration: none;
+    vertical-align: middle;
+  }
+
+  /* ---------- TextLink: the only public "button" ---------- */
+  .text-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 44px;
+    padding-block: 12px;
+    font-size: 12px;
     font-weight: 500;
-    letter-spacing: 0.2em;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
+    text-decoration: none;
+    background: none;
+    border: 0;
+    color: inherit;
+    cursor: pointer;
   }
+  .text-link::before {
+    content: "";
+    width: 40px;
+    height: 1px;
+    background: currentColor;
+    transition: width var(--dur-hover) var(--ease-garden);
+  }
+  .text-link:hover::before,
+  .text-link:focus-visible::before { width: 72px; }
+  .text-link:disabled { opacity: 0.6; cursor: progress; }
 
-  .h1 {
-    font-family: var(--font-display);
-    font-weight: 400;
-    font-size: clamp(2.5rem, 6vw, 5rem);
-    line-height: 1.04;
-    letter-spacing: -0.01em;
+  /* ---------- StatusLabel ---------- */
+  .status-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-muted);
   }
+  .status-label::before { content: ""; width: 16px; height: 1px; background: currentColor; }
 
-  .h2 {
-    font-family: var(--font-display);
-    font-weight: 400;
-    font-size: clamp(2rem, 4vw, 3.25rem);
-    line-height: 1.1;
+  /* ---------- Artwork: original proportion, never cropped ---------- */
+  .art {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: var(--r, 4 / 5);
+    background: var(--color-placeholder);
+    overflow: hidden;
   }
+  .art > svg, .art > img { display: block; width: 100%; height: 100%; }
+  .art > img { object-fit: contain; }
+  .art-hover > * { transition: transform 1200ms var(--ease-garden); }
+  a:hover .art-hover > *, a:focus-visible .art-hover > * { transform: scale(1.015); }
 
-  .h3 {
-    font-family: var(--font-display);
-    font-weight: 400;
-    font-size: clamp(1.375rem, 2vw, 1.75rem);
-    line-height: 1.2;
+  /* ---------- Form fields ---------- */
+  .field-input {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 0;
+    font: 400 16px/1.5 var(--font-body);
+    color: var(--color-ink);
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--color-line-strong);
+    border-radius: 0;
+    transition: border-color var(--dur-hover) var(--ease-garden), box-shadow var(--dur-hover) var(--ease-garden);
   }
-
-  .body-copy {
-    font-size: clamp(0.9375rem, 1.1vw, 1.0625rem);
-    line-height: 1.7;
-  }
+  .field-input:focus { outline: 0; border-color: var(--color-ink); box-shadow: 0 1px 0 0 var(--color-ink); }
+  .field-input[aria-invalid="true"] { border-color: var(--color-error); box-shadow: 0 1px 0 0 var(--color-error); }
 }
 
-/* Reveal-on-scroll (progressive enhancement; content stays visible without JS) */
+/* ---------- Reveal on scroll (progressive: visible without JS) ---------- */
 .js [data-reveal] {
   opacity: 0;
-  transform: translateY(16px);
-  transition: opacity 0.8s ease, transform 0.8s ease;
+  transform: translateY(var(--rise));
+  transition: opacity var(--dur-reveal) var(--ease-garden), transform var(--dur-reveal) var(--ease-garden);
 }
 .js [data-reveal].is-visible {
   opacity: 1;
   transform: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  .js [data-reveal] { opacity: 1; transform: none; transition: none; }
+/* ---------- Page veil: paper covers and uncovers between pages ---------- */
+.page-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: var(--color-paper);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity calc(var(--dur-page) / 2) var(--ease-veil);
 }
+.page-veil[data-state="cover"] { opacity: 1; pointer-events: auto; }
+
+/* ---------- Entrance (Secret Garden), Home, first visit of the session ---------- */
+.entrance { display: none; }
+html.intro { overflow: hidden; }
+html.intro .entrance { display: block; }
+html.intro [data-brand],
+html.intro [data-nav-links],
+html.intro [data-hero-step] { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .js [data-reveal] { transform: none; transition: opacity 400ms; }
+  .art-hover > * { transition: none; }
+  a:hover .art-hover > * { transform: none; }
+}
+
+/* Top of every page: clears the fixed header */
+.page-top { padding-top: calc(var(--header-h) + 64px); }
+@media (min-width: 1024px) { .page-top { padding-top: calc(var(--header-h) + 96px); } }
+
+/* ---------- DS WorksGrid: one work per row, large left / medium right, slow rhythm ---------- */
+.works-seq { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: var(--works-gap); }
+.works-seq > * { justify-self: center; width: 100%; }
+@media (min-width: 600px) {
+  .works-seq { grid-template-columns: repeat(8, minmax(0, 1fr)); column-gap: 24px; }
+  .works-seq > :nth-child(odd) { grid-column: 1 / 7; justify-self: start; }
+  .works-seq > :nth-child(even) { grid-column: 4 / 9; justify-self: end; }
+}
+@media (min-width: 1024px) {
+  .works-seq { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .works-seq > :nth-child(4n + 1) { grid-column: 1 / 8; justify-self: start; }
+  .works-seq > :nth-child(4n + 2) { grid-column: 7 / 12; justify-self: end; }
+  .works-seq > :nth-child(4n + 3) { grid-column: 2 / 9; justify-self: start; }
+  .works-seq > :nth-child(4n + 4) { grid-column: 8 / 13; justify-self: end; }
+}
+
+/* ---------- Home: Selected Works, asymmetric composition of four ---------- */
+.selected { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 64px; }
+@media (min-width: 1024px) {
+  .selected { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; row-gap: clamp(72px, 10vw, 120px); align-items: start; }
+  .selected > :nth-child(1) { grid-column: 1 / 8; }
+  .selected > :nth-child(2) { grid-column: 9 / 13; margin-top: 28vh; }
+  .selected > :nth-child(3) { grid-column: 2 / 6; }
+  .selected > :nth-child(4) { grid-column: 7 / 12; margin-top: 12vh; }
+}
+
+/* Garden layers: parted by default (leaves at the margins), closed while the intro plays */
+.garden .part { transform: var(--end, none); }
+.garden .bk { opacity: 0; }
+html.intro .garden .part { transform: none; }
+html.intro .garden .bk { opacity: 1; }
