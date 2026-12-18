@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens — NEUTRAL DEFAULTS. Replace with the client's design system.
+ * Every component uses these names (bg-paper, text-ink, border-line,
+ * text-accent…), so changing the values here restyles the whole site and
+ * backoffice. Fonts are loaded in src/app/layout.tsx.
+ */
+@theme {
+  --color-paper: #f5f3ef;     /* page background */
+  --color-surface: #ffffff;   /* cards, inputs */
+  --color-ink: #1c1b19;       /* main text, dark sections */
+  --color-ink-soft: #3a3835;  /* hover on dark */
+  --color-muted: #77726a;     /* secondary text */
+  --color-line: #e2ddd4;      /* borders, dividers */
+  --color-accent: #8a6a4a;    /* links, highlights */
+  --color-accent-soft: #e9dfd2;
+
+  --font-display: var(--font-display-face), Georgia, serif;
+  --font-body: var(--font-body-face), system-ui, sans-serif;
+
+  --container-site: 1440px;
+}
+
+:root {
+  --page-padding: max(1.25rem, 5vw);
+  --section-spacing: clamp(64px, 9vw, 120px);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+@layer components {
+  .container-site {
+    width: 100%;
+    max-width: var(--container-site);
+    margin-inline: auto;
+    padding-inline: var(--page-padding);
+  }
+
+  .section {
+    padding-block: var(--section-spacing);
+  }
+
+  .eyebrow {
+    font-family: var(--font-body);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  .h1 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(2.5rem, 6vw, 5rem);
+    line-height: 1.04;
+    letter-spacing: -0.01em;
+  }
+
+  .h2 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(2rem, 4vw, 3.25rem);
+    line-height: 1.1;
+  }
+
+  .h3 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(1.375rem, 2vw, 1.75rem);
+    line-height: 1.2;
+  }
+
+  .body-copy {
+    font-size: clamp(0.9375rem, 1.1vw, 1.0625rem);
+    line-height: 1.7;
+  }
+}
+
+/* Reveal-on-scroll (progressive enhancement; content stays visible without JS) */
+.js [data-reveal] {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.8s ease, transform 0.8s ease;
+}
+.js [data-reveal].is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .js [data-reveal] { opacity: 1; transform: none; transition: none; }
+}
