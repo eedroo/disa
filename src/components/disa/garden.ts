@@ -28,10 +28,10 @@ const LENGTH: [number, number][] = [
   [240, 430],
 ];
 /** Leaves per 100 000 px² of layer, per depth */
-const DENSITY = [7.5, 5.5, 4, 2.6, 1.6];
+const DENSITY = [15, 11, 8, 5.2, 3.2];
 /** Width of a far layer left visible at the margin, as a share of the screen width */
 // how far the leaf tips reach into the page once the garden has opened (fraction of W)
-const TIP = [0.04, 0.034, 0.028];
+const TIP = [0.032, 0.026, 0.022];
 
 export type GardenLayer = {
   el: HTMLDivElement;
@@ -99,15 +99,16 @@ function layerSvg(side: -1 | 1, d: number, w: number, h: number, k: number, R: (
   const reach = settles(d) ? w - L1 * 1.05 : w + L0 * 0.6;
   for (let i = 0; i < count; i++) {
     // denser at the outer edge, thinning towards the centre
-    const x = -L0 * 0.4 + Math.pow(R(), 1.6) * (reach + L0 * 0.4);
+    const x = -L0 * 0.4 + Math.pow(R(), 1.3) * (reach + L0 * 0.4);
     place(x, -L1 * 0.3 + R() * (h + L1 * 0.6), L0 + R() * (L1 - L0), R() * 360);
   }
   // a few leaves on the inner edge: they are what stays visible at the margins
-  if (settles(d)) {
-    const n = 7 + Math.round(h / 150);
+  if (d === 0 || d === 2) {
+    // a light frame: few leaves, well spaced, offset between depths so they don't stack
+    const n = 1 + Math.round(h / 320);
     for (let i = 0; i < n; i++) {
-      const L = L0 + R() * (L1 - L0) * 0.8;
-      const y = ((i + R() * 0.8) / n) * h;
+      const L = L0 + R() * (L1 - L0) * 0.5;
+      const y = ((i + (d === 0 ? 0.25 : 0.75) + (R() - 0.5) * 0.2) / n) * h;
       // pointing towards the page centre, slightly up or down; only the tip shows
       const rot = side < 0 ? 65 + R() * 50 : -65 - R() * 50;
       // the body stays hidden past the screen edge: the tip reaches into the page, never cut
@@ -134,7 +135,8 @@ function layerSvg(side: -1 | 1, d: number, w: number, h: number, k: number, R: (
 export async function buildGarden(host: HTMLElement, W: number, H: number): Promise<GardenLayer[]> {
   const R = rng(7);
   const k = Math.min(1.25, Math.max(0.5, Math.min(W, H) / 900));
-  const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+  // painterly leaves don't need full retina sharpness; the near ones are moving fast (and blurred)
+  const base = Math.min(window.devicePixelRatio || 1, W < 900 ? 1.5 : 1.25);
   const layers: GardenLayer[] = [];
   const jobs: Promise<void>[] = [];
   const fresh = document.createDocumentFragment();
@@ -147,6 +149,7 @@ export async function buildGarden(host: HTMLElement, W: number, H: number): Prom
       el.className = "garden-layer";
       el.style.cssText = `position:absolute;top:0;${side < 0 ? "left" : "right"}:0;width:${fw}px;height:${Math.round(H)}px;transform-origin:${side < 0 ? "0%" : "100%"} 50%;will-change:transform;z-index:${d + 1}`;
       const canvas = document.createElement("canvas");
+      const ratio = base * (d === 4 ? 0.6 : d === 3 ? 0.85 : 1);
       canvas.width = Math.round(fw * ratio);
       canvas.height = Math.round(H * ratio);
       canvas.style.cssText = "display:block;width:100%;height:100%";
@@ -168,7 +171,7 @@ export async function buildGarden(host: HTMLElement, W: number, H: number): Prom
       const end = settles(d)
         ? `translate3d(${r1(side * w)}px, ${-4 - d * 3}px, 0) rotate(${r1(side * (0.3 + d * 0.25))}deg)`
         : // scaled from the outer edge, so it must travel its scaled width to clear the screen
-          `translate3d(${r1(side * (fw * 1.9 + W * 0.15))}px, 0, 0) rotate(${side * 8}deg) scale(1.9)`;
+          `translate3d(${r1(side * (fw * 1.9 + W * 0.15 + H * 0.3))}px, 0, 0) rotate(${side * 8}deg) scale(1.9)`;
       el.style.transform = end;
       fresh.appendChild(el);
       layers.push({ el, side, depth: d, end, w });
@@ -181,28 +184,25 @@ export async function buildGarden(host: HTMLElement, W: number, H: number): Prom
 }
 
 /**
- * The walk into the garden, for one layer: the near leaves brush past us and
- * leave the screen, growing as we move forward; on the way each plant is pushed
- * against the next one and swings back across before going on its way.
- * The far ones part the same way and stay at the margins.
+ * The walk into the garden, for one layer, as two motions played together so
+ * nothing ever stops: the parting (one long eased move from closed to its end
+ * place, growing for the near plants as we pass them) and, added on top, the
+ * sway (pushed against the next plant, it swings back across, then settles).
  */
-export function walkKeyframes(l: GardenLayer, W: number): Keyframe[] {
+export function walkKeyframes(l: GardenLayer): Keyframe[] {
+  return [{ transform: "translate3d(0px,0px,0) rotate(0deg) scale(1)" }, { transform: l.end }];
+}
+
+export function swayKeyframes(l: GardenLayer, W: number): Keyframe[] {
   const s = l.side;
-  const swing = (l.depth % 2 ? 0.09 : 0.05) * W; // how far it is pushed back across
-  if (!settles(l.depth)) {
-    return [
-      { transform: "none", easing: "cubic-bezier(.45,0,.3,1)" },
-      { offset: 0.24, transform: `translate3d(${r1(s * 0.1 * W)}px,0,0) rotate(${s * 3}deg) scale(1.12)`, easing: "cubic-bezier(.4,0,.2,1)" },
-      { offset: 0.46, transform: `translate3d(${r1(-s * swing)}px,-1%,0) rotate(${-s * 4.5}deg) scale(1.3)`, easing: "cubic-bezier(.5,0,.2,1)" },
-      { offset: 0.72, transform: `translate3d(${r1(s * 0.36 * W)}px,0,0) rotate(${s * 6}deg) scale(1.6)`, easing: "cubic-bezier(.3,0,.2,1)" },
-      { transform: l.end },
-    ];
-  }
+  const near = !settles(l.depth);
+  const swing = (l.depth % 2 ? 0.07 : 0.045) * W * (near ? 1 : 0.6);
+  const tilt = near ? 4 : 2.2;
+  const ease = "cubic-bezier(.37,0,.63,1)"; // sine-like: slows only where a pendulum would turn
   return [
-    { transform: "none", easing: "cubic-bezier(.45,0,.3,1)" },
-    { offset: 0.28, transform: `translate3d(${r1(s * 0.12 * W)}px,0,0) rotate(${s * 2}deg) scale(1.05)`, easing: "cubic-bezier(.4,0,.2,1)" },
-    { offset: 0.5, transform: `translate3d(${r1(s * 0.12 * W - s * swing)}px,-0.5%,0) rotate(${-s * 2.5}deg) scale(1.08)`, easing: "cubic-bezier(.5,0,.2,1)" },
-    { offset: 0.76, transform: `translate3d(${r1(s * (l.w - W * 0.05) * 0.86)}px,0,0) rotate(${s * 1.5}deg) scale(1.03)`, easing: "cubic-bezier(.3,0,.2,1)" },
-    { transform: l.end },
+    { transform: "translate3d(0px,0px,0) rotate(0deg)", easing: ease },
+    { offset: 0.28, transform: `translate3d(${r1(-s * swing)}px,0px,0) rotate(${r1(-s * tilt)}deg)`, easing: ease },
+    { offset: 0.6, transform: `translate3d(${r1(s * swing * 0.35)}px,0px,0) rotate(${r1(s * tilt * 0.45)}deg)`, easing: ease },
+    { transform: "translate3d(0px,0px,0) rotate(0deg)" },
   ];
 }

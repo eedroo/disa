@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { buildGarden, settles, walkKeyframes, type GardenLayer } from "./garden";
+import { buildGarden, settles, swayKeyframes, walkKeyframes, type GardenLayer } from "./garden";
 
 /* Unmount ends the intro, but a remount straight away (React dev double effects) plays it again. */
 let pendingExit: number | undefined;
@@ -82,7 +82,12 @@ export function Entrance() {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const anims: Animation[] = [];
     const add = (el: Element | null, k: Keyframe[], o: KeyframeAnimationOptions) => {
-      if (el) anims.push(el.animate(k, { fill: "both", ...o }));
+      if (!el) return;
+      const anim = el.animate(k, { fill: "both", ...o });
+      // keep finished animations: the browser would otherwise drop the walk once the
+      // additive sway on the same element ends, and the leaves would jump back closed
+      anim.persist();
+      anims.push(anim);
     };
     let done = false;
     let stopped = false;
@@ -120,39 +125,43 @@ export function Entrance() {
       const b = brand?.getBoundingClientRect();
       const scale = brand ? parseFloat(getComputedStyle(brand).fontSize) / parseFloat(getComputedStyle(mark).fontSize) : 0.25;
       const brandColor = brand ? getComputedStyle(brand).color : "#3b2519";
-      const T = 1400;
+      const T = 900;
 
+      // 0. the painted garden appears (softly: it is drawn just before)
+      layers.forEach((l) => add(l.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 350, easing: "ease-out" }));
       // 1. DISA in the closed garden
-      add(mark, [{ opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)" }], { delay: 300, duration: 1400, easing: "cubic-bezier(.22,.61,.36,1)" });
-      // 2. the walk: near plants first, far ones after
-      layers.forEach((l) =>
-        add(l.el, walkKeyframes(l, W), {
-          delay: T + (4 - l.depth) * 140 + (l.side > 0 ? 60 : 0),
-          duration: settles(l.depth) ? 3700 : 2900,
-        }),
-      );
-      add(back.current, [{ opacity: 1 }, { opacity: 1, offset: 0.25 }, { opacity: 0 }], { delay: T, duration: 2200, easing: "cubic-bezier(.65,0,.35,1)" });
+      add(mark, [{ opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)" }], { delay: 150, duration: 1000, easing: "cubic-bezier(.22,.61,.36,1)" });
+      // 2. the walk: near plants first, far ones right after, all in one continuous move
+      layers.forEach((l) => {
+        const timing = {
+          delay: T + (4 - l.depth) * 80 + (l.side > 0 ? 40 : 0),
+          duration: settles(l.depth) ? 2500 : 1900,
+        };
+        add(l.el, walkKeyframes(l), { ...timing, easing: settles(l.depth) ? "cubic-bezier(.4,0,.15,1)" : "cubic-bezier(.42,0,.35,1)" });
+        add(l.el, swayKeyframes(l, W), { ...timing, composite: "add" });
+      });
+      add(back.current, [{ opacity: 1 }, { opacity: 0 }], { delay: T + 150, duration: 1300, easing: "cubic-bezier(.5,0,.5,1)" });
       // 3. the work comes out of the shade, as if we were getting closer
-      add(art, [{ transform: "scale(1.14)", filter: "brightness(.45) saturate(.8)" }, { transform: "none", filter: "none" }], {
-        delay: T + 200,
-        duration: 4400,
+      add(art, [{ transform: "scale(1.12)", filter: "brightness(.45) saturate(.8)" }, { transform: "none", filter: "none" }], {
+        delay: T + 100,
+        duration: 2900,
         easing: "cubic-bezier(.3,0,.2,1)",
       });
-      // DISA takes the wordmark colour and settles into the header
+      // DISA takes the wordmark colour while it glides into the header
       add(
         mark,
         [
           { transform: "none", color: getComputedStyle(mark).color },
-          { offset: 0.35, transform: "none", color: brandColor, easing: "cubic-bezier(.65,0,.35,1)" },
+          { offset: 0.4, color: brandColor },
           { transform: b ? `translate(${b.left - a.left}px, ${b.top - a.top}px) scale(${scale})` : "none", color: brandColor },
         ],
-        { delay: 2700, duration: 3200 },
+        { delay: 1500, duration: 2100, easing: "cubic-bezier(.55,0,.2,1)" },
       );
-      add(mark, [{ visibility: "visible" }, { visibility: "hidden" }], { delay: 5900, duration: 1 });
-      add(brand, [{ opacity: 0 }, { opacity: 1 }], { delay: 5900, duration: 1 });
+      add(mark, [{ visibility: "visible" }, { visibility: "hidden" }], { delay: 3600, duration: 1 });
+      add(brand, [{ opacity: 0 }, { opacity: 1 }], { delay: 3600, duration: 1 });
       // 4. hero text, then the navigation
-      steps.forEach((el, i) => add(el, [{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { delay: 5000 + i * 260, duration: 1300, easing: "ease-out" }));
-      add(links, [{ opacity: 0 }, { opacity: 1 }], { delay: 6000, duration: 1000 });
+      steps.forEach((el, i) => add(el, [{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { delay: 2900 + i * 180, duration: 1000, easing: "ease-out" }));
+      add(links, [{ opacity: 0 }, { opacity: 1 }], { delay: 3500, duration: 800 });
     }
 
     Promise.all(anims.map((x) => x.finished)).then(finish, finish);
