@@ -8,6 +8,7 @@ export const contact = {
     description: "Get in touch with Disa about a painting, an exhibition, a collaboration or anything else.",
   },
   hero: {
+    eyebrow: "Contact",
     title: "Get in touch",
     text: "Whether you have a question about a painting, an idea to share or simply wish to connect, Disa would love to hear from you.",
   },
@@ -22,7 +23,9 @@ export const contact = {
     cta: { label: "Send an email" },
   },
   form: {
+    eyebrow: "A letter to the studio",
     title: "Leave a message",
+    note: "Every message is read by Disa herself. Choose what you would like to talk about, and she will reply as soon as she can.",
     name: "Name",
     email: "Email",
     topic: "What would you like to talk about?",
@@ -48,6 +51,7 @@ export const contact = {
   social: {
     title: "Stay connected",
     text: "Follow Disa on Instagram for glimpses of her work and creative world.",
+    handle: "@auntiegriselda",
     cta: { label: "Follow @auntiegriselda" },
   },
   closing: {
