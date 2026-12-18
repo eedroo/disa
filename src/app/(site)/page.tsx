@@ -4,10 +4,12 @@ import type { Metadata } from "next";
 import { items as itemConfig } from "@/config/items";
 import { Artwork } from "@/components/disa/Artwork";
 import { Entrance } from "@/components/disa/Entrance";
+import { Slideshow } from "@/components/disa/Slideshow";
 import { ItemCard } from "@/components/site/ItemCard";
 import { EditorialImage } from "@/components/ui/EditorialImage";
 import { TextLink } from "@/components/ui/TextLink";
 import { getFeaturedItems } from "@/lib/items";
+import { getMediaOverrides } from "@/lib/media-slots";
 import { pageMetadata } from "@/lib/seo";
 import { getChannels } from "@/lib/settings";
 import { getTexts } from "@/lib/texts";
@@ -25,9 +27,18 @@ const igArt = [
   { seed: 255, ratio: [1, 1] as const, style: "line" as const, palette: 1 },
   { seed: 466, ratio: [1, 1] as const, style: "botanical" as const, palette: 3 },
 ];
+const slideArt = [
+  { seed: 512, ratio: [16, 9] as const, style: "blobs" as const, palette: 2 },
+  { seed: 618, ratio: [16, 9] as const, style: "strokes" as const, palette: 4 },
+  { seed: 733, ratio: [16, 9] as const, style: "botanical" as const, palette: 3 },
+  { seed: 845, ratio: [16, 9] as const, style: "blobs" as const, palette: 7 },
+];
 
 export default async function HomePage() {
-  const [t, featured, { social }] = await Promise.all([getTexts("home"), getFeaturedItems(5), getChannels()]);
+  const [t, featured, { social }, overrides] = await Promise.all([getTexts("home"), getFeaturedItems(5), getChannels(), getMediaOverrides()]);
+  // only the slides that have a photo; generated placeholders until the first one is uploaded
+  const withPhoto = t.contact.slides.filter((s) => (s.slot && overrides.get(s.slot)?.image_url) || s.src);
+  const slides = withPhoto.length ? withPhoto : t.contact.slides;
   const [hero, ...selected] = featured;
   const instagram = social.find((c) => c.key === "instagram_url")?.href;
   const heroRatio = hero?.art ? `${hero.art.ratio[0]} / ${hero.art.ratio[1]}` : "4 / 5";
@@ -139,17 +150,25 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 05 Contact invitation */}
-      <section className="px-[var(--page-padding)] pt-[var(--section-spacing)] text-center">
-        <div className="mx-auto grid max-w-4xl justify-items-center gap-8" data-reveal>
-          <h2 className="t-display-m">{t.contact.title}</h2>
-          <p className="t-body text-muted">{t.contact.text}</p>
-          <Link
-            href={t.contact.cta.href}
-            className="font-display text-[clamp(44px,8vw,104px)] font-light italic leading-[1.05] [background:linear-gradient(currentColor,currentColor)_0_100%/0_1px_no-repeat] transition-[background-size] duration-[1200ms] ease-[var(--ease-garden)] hover:[background-size:100%_1px]"
-          >
-            {t.contact.cta.label}
-          </Link>
+      {/* 05 Contact invitation, over a slow slideshow of studio photos (Backoffice → Images) */}
+      <section className="pt-[var(--section-spacing)]">
+        <div className="relative isolate grid min-h-[78vh] place-items-center overflow-hidden px-[var(--page-padding)] py-[clamp(96px,14vw,200px)] text-center text-on-foliage">
+          <Slideshow>
+            {slides.map((slide, i) => (
+              <EditorialImage key={slide.slot} image={slide} sizes="100vw" className="absolute inset-0" placeholder={{ art: slideArt[i % slideArt.length] }} />
+            ))}
+          </Slideshow>
+          <div className="slideshow-shade absolute inset-0" aria-hidden />
+          <div className="relative mx-auto grid max-w-4xl justify-items-center gap-8" data-reveal>
+            <h2 className="t-display-m">{t.contact.title}</h2>
+            <p className="t-body max-w-[40em] opacity-85">{t.contact.text}</p>
+            <Link
+              href={t.contact.cta.href}
+              className="font-display text-[clamp(44px,8vw,104px)] font-light italic leading-[1.05] [background:linear-gradient(currentColor,currentColor)_0_100%/0_1px_no-repeat] transition-[background-size] duration-[1200ms] ease-[var(--ease-garden)] hover:[background-size:100%_1px]"
+            >
+              {t.contact.cta.label}
+            </Link>
+          </div>
         </div>
       </section>
     </>

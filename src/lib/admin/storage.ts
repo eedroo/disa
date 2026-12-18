@@ -43,3 +43,25 @@ export async function removeStoredFile(url: string | null | undefined) {
     console.error("[storage] could not delete", url, err);
   }
 }
+
+/**
+ * Stores a file the server made itself (not uploaded by the browser): in Vercel Blob,
+ * or locally in /public/uploads when there is no token (development only).
+ */
+export async function storeFile(pathname: string, data: Buffer, contentType: string): Promise<string> {
+  const token = blobToken();
+  if (token) {
+    const { put } = await import("@vercel/blob");
+    const blob = await put(pathname, data, { access: "public", token, addRandomSuffix: true, contentType });
+    return blob.url;
+  }
+  if (process.env.NODE_ENV === "production") throw new Error(storageProblem() ?? "File storage is not configured.");
+  const fs = await import("node:fs/promises");
+  const path = await import("node:path");
+  const ext = path.extname(pathname);
+  const name = `${pathname.slice(0, -ext.length)}-${Date.now().toString(36)}${ext}`;
+  const target = path.join(process.cwd(), "public", "uploads", name);
+  await fs.mkdir(path.dirname(target), { recursive: true });
+  await fs.writeFile(target, data);
+  return `/uploads/${name}`;
+}

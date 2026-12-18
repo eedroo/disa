@@ -43,5 +43,11 @@ export const home = {
     title: "Found something that speaks to you?",
     text: "For enquiries about available works, exhibitions, collaborations or simply to get in touch.",
     cta: { label: "Get in touch", href: "/contact" },
+    slides: [
+      photo("home-contact-1", "Disa's studio"),
+      photo("home-contact-2", "Disa's studio"),
+      photo("home-contact-3", "Disa's studio"),
+      photo("home-contact-4", "Disa's studio"),
+    ],
   },
 };

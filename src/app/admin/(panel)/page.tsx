@@ -2,6 +2,10 @@ import Link from "next/link";
 import { Badge, Card, PageTitle } from "@/components/admin/ui";
 import { items as itemConfig } from "@/config/items";
 import { listCollections, listItems, listMessages, slotSummary } from "@/lib/admin/queries";
+import { ImportExamples } from "@/components/admin/ImportExamples";
+
+// importing the examples paints and uploads every picture: give it time
+export const maxDuration = 60;
 
 export default async function DashboardPage() {
   const [items, collections, messages, slots] = await Promise.all([listItems(), listCollections(), listMessages(5), slotSummary()]);
@@ -55,6 +59,17 @@ export default async function DashboardPage() {
               </li>
             )}
           </ul>
+        </Card>
+      )}
+
+      {items.length === 0 && (
+        <Card className="mt-6">
+          <p className="font-medium">The site is showing example works</p>
+          <p className="mt-1 mb-4 max-w-2xl text-sm text-ink/60">
+            Import them to make them real: each example becomes a work you can edit here, with its picture saved as a photo you can
+            replace. Then change the photos and details one by one, and delete the ones you don’t need.
+          </p>
+          <ImportExamples />
         </Card>
       )}
 
