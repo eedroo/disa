@@ -227,7 +227,8 @@ body {
   z-index: 80;
   display: grid;
   place-items: center;
-  background: var(--color-paper);
+  background: var(--veil-bg, var(--color-paper));
+  color: var(--veil-ink, var(--color-chocolate));
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -241,8 +242,23 @@ body {
 }
 .page-veil__mark { display: grid; justify-items: center; gap: 18px; opacity: 0; transform: translateY(6px); transition: opacity 300ms var(--ease-garden), transform 600ms var(--ease-garden); }
 .page-veil[data-state="cover"] .page-veil__mark { opacity: 1; transform: none; transition-delay: 120ms; }
-.page-veil__rule { display: block; width: 96px; height: 1px; background: var(--color-chocolate); opacity: 0.55; transform: scaleX(0); transform-origin: left; }
+.page-veil .wordmark { color: inherit; }
+.page-veil__rule { display: block; width: 96px; height: 1px; background: currentColor; opacity: 0.55; transform: scaleX(0); transform-origin: left; }
 .page-veil[data-state="cover"] .page-veil__rule { animation: veil-draw 1100ms var(--ease-garden) 180ms both; }
+/* each loader draws its rule its own way: from the left, from the right, or opening from the centre */
+.page-veil[data-state="cover"][data-draw="right"] .page-veil__rule { animation-name: veil-draw-right; }
+.page-veil[data-state="cover"][data-draw="centre"] .page-veil__rule { animation-name: veil-draw-centre; }
+@keyframes veil-draw-right {
+  0% { transform: scaleX(0); transform-origin: right; }
+  60% { transform: scaleX(1); transform-origin: right; }
+  61% { transform: scaleX(1); transform-origin: left; }
+  100% { transform: scaleX(0.15); transform-origin: left; }
+}
+@keyframes veil-draw-centre {
+  0% { transform: scaleX(0); transform-origin: center; }
+  60% { transform: scaleX(1); }
+  100% { transform: scaleX(0.15); transform-origin: center; }
+}
 @keyframes veil-draw {
   0% { transform: scaleX(0); transform-origin: left; }
   60% { transform: scaleX(1); transform-origin: left; }
