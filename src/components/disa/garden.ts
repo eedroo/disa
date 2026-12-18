@@ -95,12 +95,17 @@ function layerSvg(side: -1 | 1, d: number, w: number, h: number, k: number, R: (
     const X = side < 0 ? x : fw - x;
     leaves += `<g transform="translate(${r1(X)} ${r1(y)}) rotate(${r1(rot)})">${brushLeaf(R, L, pal, grads)}</g>`;
   };
-  // on layers that stay at the margins, the visible strip (inner edge) only gets the edge leaves below
-  const reach = settles(d) ? w - L1 * 1.05 : w + L0 * 0.6;
+  // the leaves fill the whole layer up to its inner edge, so the garden stays full while it
+  // opens; on margin layers they are clipped at that edge (off-screen once settled), and the
+  // strip beyond it only gets the edge tips below
+  const reach = settles(d) ? w : w + L0 * 0.6;
   for (let i = 0; i < count; i++) {
-    // denser at the outer edge, thinning towards the centre
-    const x = -L0 * 0.4 + Math.pow(R(), 1.3) * (reach + L0 * 0.4);
+    const x = -L0 * 0.4 + R() * (reach + L0 * 0.4);
     place(x, -L1 * 0.3 + R() * (h + L1 * 0.6), L0 + R() * (L1 - L0), R() * 360);
+  }
+  if (settles(d)) {
+    defs += `<clipPath id="${id}k"><rect x="${side < 0 ? 0 : r1(fw - w + 14)}" y="-50" width="${r1(w - 14)}" height="${r1(h + 100)}"/></clipPath>`;
+    leaves = `<g clip-path="url(#${id}k)">${leaves}</g>`;
   }
   // a few leaves on the inner edge: they are what stays visible at the margins
   if (d === 0 || d === 2) {
@@ -143,7 +148,8 @@ export async function buildGarden(host: HTMLElement, W: number, H: number): Prom
   for (let d = 0; d < DEPTHS; d++) {
     for (const side of [-1, 1] as const) {
       // each side covers a bit more than half the screen, so the closed garden has no gap
-      const w = Math.round(W * (0.56 + d * 0.03));
+      // wide layers that overlap a lot: the centre stays full of leaves until late in the walk
+      const w = Math.round(W * (settles(d) ? 0.72 + d * 0.03 : 0.6 + d * 0.03));
       const fw = w + overhang(d, W, k);
       const el = document.createElement("div");
       el.className = "garden-layer";
@@ -162,7 +168,26 @@ export async function buildGarden(host: HTMLElement, W: number, H: number): Prom
             const img = new Image();
             img.src = url;
             await img.decode();
-            canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const ctx = canvas.getContext("2d")!;
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            // twice the leaves for free: the same painting again, flipped, under the first.
+            // On margin layers the strip of tips is left out so the final frame stays light.
+            const cw = canvas.width;
+            const ch = canvas.height;
+            const body = settles(d) ? Math.round(w * ratio) : cw;
+            // copy the pixels once: drawing the SVG again would re-run its costly filters
+            const painted = await createImageBitmap(canvas);
+            ctx.save();
+            ctx.globalCompositeOperation = "destination-over";
+            ctx.beginPath();
+            ctx.rect(side < 0 ? 0 : cw - body, 0, body, ch);
+            ctx.clip();
+            ctx.translate(0, ch);
+            ctx.scale(1, -1);
+            ctx.drawImage(painted, 0, Math.round(ch * 0.07));
+            ctx.drawImage(painted, 0, Math.round(-ch * 0.93));
+            painted.close();
+            ctx.restore();
           } finally {
             URL.revokeObjectURL(url);
           }
@@ -193,16 +218,15 @@ export function walkKeyframes(l: GardenLayer): Keyframe[] {
   return [{ transform: "translate3d(0px,0px,0) rotate(0deg) scale(1)" }, { transform: l.end }];
 }
 
-export function swayKeyframes(l: GardenLayer, W: number): Keyframe[] {
+export function swayKeyframes(l: GardenLayer): Keyframe[] {
+  // pushed against the next plant, it tilts back across, then the other way, and settles
   const s = l.side;
-  const near = !settles(l.depth);
-  const swing = (l.depth % 2 ? 0.07 : 0.045) * W * (near ? 1 : 0.6);
-  const tilt = near ? 4 : 2.2;
-  const ease = "cubic-bezier(.37,0,.63,1)"; // sine-like: slows only where a pendulum would turn
+  const tilt = (settles(l.depth) ? 2.2 : 4.5) * (l.depth % 2 ? 1 : 0.75);
+  const ease = "cubic-bezier(.37,0,.63,1)";
   return [
-    { transform: "translate3d(0px,0px,0) rotate(0deg)", easing: ease },
-    { offset: 0.28, transform: `translate3d(${r1(-s * swing)}px,0px,0) rotate(${r1(-s * tilt)}deg)`, easing: ease },
-    { offset: 0.6, transform: `translate3d(${r1(s * swing * 0.35)}px,0px,0) rotate(${r1(s * tilt * 0.45)}deg)`, easing: ease },
-    { transform: "translate3d(0px,0px,0) rotate(0deg)" },
+    { transform: "rotate(0deg)", easing: ease },
+    { offset: 0.3, transform: `rotate(${r1(-s * tilt)}deg)`, easing: ease },
+    { offset: 0.65, transform: `rotate(${r1(s * tilt * 0.45)}deg)`, easing: ease },
+    { transform: "rotate(0deg)" },
   ];
 }
