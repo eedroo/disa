@@ -1,18 +1,17 @@
 import { site } from "@/config/site";
 
-/** Texts shared by every page. Editable in Texts → All pages. */
+/** Texts shared by every page (copy V1, footer). Editable in Texts → All pages. */
 export const shared = {
   tagline: site.tagline,
   footer: {
-    navigation: "Menu",
-    contact: "Contact",
-    social: "Follow",
-    legal: "Legal",
-    rights: "All rights reserved.",
+    location: "Based in Portugal.",
+    rights: "© DISA — All rights reserved.",
+    instagram: "Instagram",
+    email: "Email",
   },
   notFound: {
-    title: "Page not found",
-    text: "The page you are looking for does not exist or has moved.",
-    cta: "Back to home",
+    title: "This page could not be found.",
+    text: "It may have moved, or it never existed.",
+    cta: "Back to the works",
   },
 };

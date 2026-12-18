@@ -4,54 +4,46 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { navigation, site } from "@/config/site";
-import { Close, Menu } from "@/components/ui/Icons";
-import type { Channel } from "@/lib/settings";
-import { SocialLinks } from "./SocialLinks";
 
-const isActive = (pathname: string, href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
+const isActive = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
 /**
- * Site header. Replace the text logo with the client's wordmark (an SVG in
- * /public or an inline component) — keep the link to "/".
+ * DS Navigation: the DISA wordmark (chocolate) on the left, three links in
+ * label style on the right. Transparent at the top, gains a paper background
+ * on scroll. `data-brand` / `data-nav-links` are targets of the Home entrance.
  */
-export function Header({ social }: { social: Channel[] }) {
+export function Header() {
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  const [solid, setSolid] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    const onScroll = () => setSolid(window.scrollY > 40);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  useEffect(() => setOpen(false), [pathname]);
-
-  useEffect(() => {
-    document.body.style.overflow = open ? "hidden" : "";
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+  // Works pages include collections and single works
+  const current = (href: string) => isActive(pathname, href) || (href === "/works" && pathname.startsWith("/collections/"));
 
   return (
-    <header className={`sticky top-0 z-50 border-b transition-colors duration-500 ${scrolled || open ? "border-line bg-paper/95 backdrop-blur-md" : "border-transparent bg-paper"}`}>
-      <div className="container-site flex h-16 items-center justify-between lg:h-20">
-        <Link href="/" className="font-display text-2xl tracking-[0.04em] lg:text-[1.75rem]">
+    <header
+      className={`fixed inset-x-0 top-0 z-50 transition-colors duration-[800ms] ease-[var(--ease-garden)] ${solid ? "bg-paper/95" : "bg-transparent"}`}
+    >
+      <div className="flex h-[var(--header-h)] items-center justify-between gap-6 px-[var(--page-padding)]">
+        <Link href="/" className="wordmark text-[26px] sm:text-[30px]" aria-label={`${site.name}, home`} data-brand>
           {site.name}
         </Link>
-
-        <nav aria-label="Main" className="hidden lg:block">
-          <ul className="flex items-center gap-10 text-[0.6875rem] uppercase tracking-[0.2em]">
+        <nav aria-label="Main" data-nav-links>
+          <ul className="flex gap-[clamp(18px,3vw,40px)]">
             {navigation.map((item) => {
-              const active = isActive(pathname, item.href);
+              const active = current(item.href);
               return (
                 <li key={item.href}>
                   <Link
                     href={item.href}
                     aria-current={active ? "page" : undefined}
-                    className={`relative py-2 transition hover:text-accent ${active ? "text-ink after:absolute after:inset-x-0 after:-bottom-0.5 after:h-px after:bg-ink" : "text-ink/70"}`}
+                    className={`t-label relative inline-flex min-h-11 items-center tracking-[0.1em] after:absolute after:inset-x-0 after:bottom-2 after:h-px after:origin-left after:bg-current after:transition-transform after:duration-[var(--dur-hover)] after:ease-[var(--ease-garden)] hover:after:scale-x-100 sm:tracking-[0.16em] ${active ? "after:scale-x-100" : "after:scale-x-0"}`}
                   >
                     {item.label}
                   </Link>
@@ -59,40 +51,6 @@ export function Header({ social }: { social: Channel[] }) {
               );
             })}
           </ul>
-        </nav>
-
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
-          aria-controls="mobile-menu"
-          aria-label={open ? "Close menu" : "Open menu"}
-          className="-mr-2 p-2 lg:hidden"
-        >
-          {open ? <Close width={24} height={24} /> : <Menu width={24} height={24} />}
-        </button>
-      </div>
-
-      <div id="mobile-menu" hidden={!open} className="fixed inset-x-0 top-16 bottom-0 overflow-y-auto bg-paper lg:hidden">
-        <nav aria-label="Mobile" className="container-site flex min-h-full flex-col py-10">
-          <ul className="space-y-1">
-            {navigation.map((item) => (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  aria-current={isActive(pathname, item.href) ? "page" : undefined}
-                  className={`block py-2.5 font-display text-4xl transition hover:text-accent ${isActive(pathname, item.href) ? "text-accent" : ""}`}
-                >
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-          {social.length > 0 && (
-            <div className="mt-auto border-t border-line pt-8">
-              <SocialLinks channels={social} size={20} className="flex-wrap" />
-            </div>
-          )}
         </nav>
       </div>
     </header>

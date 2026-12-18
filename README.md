@@ -1,17 +1,27 @@
-# Portfolio template — website + backoffice
+# Disa — website + backoffice
 
-A starting point for portfolio websites (artists, designers, photographers, studios) with a
-built-in backoffice at `/admin`. Every new client site starts from this repository and is then
-customised: identity, design tokens, item fields and copy.
+Website of the painter Disa (Portugal, @auntiegriselda), by Onda. Built from
+`eedroo/portfolio-template` and customised with the Disa design system V1
+(tokens, Cormorant Garamond + Jost, DISA wordmark "Galeria" in dark chocolate).
 
-**Out of the box**
+**Phase 1 (this version): the full public site with placeholders, for Disa to review the copy.**
 
-- Public site: Home, Works (grid + filters), Work detail (gallery, details, "Enquire"),
-  Collections, About, Contact (form), Privacy policy, sitemap, robots, Open Graph, security headers.
-- Backoffice: Dashboard, Works (create/edit, images, publish, feature, reorder), Collections,
-  Page images (named image places: hero, sections, share image, with optional background video),
-  Texts (every text on every page), Messages (contact form inbox), Links & contacts, Accounts.
-- No client content and no client branding: neutral tokens, placeholder copy, empty database.
+- Home with the "Secret Garden" entrance (first visit of the session; skip button, Esc, scroll;
+  reduced-motion version), Selected Works, artist introduction, Instagram, contact invitation.
+- Works (collections + individual works, slow large/medium sequence), collection pages,
+  work page (medium, dimensions, collection, Available / Unavailable, enquiry), About, Contact
+  (single form: 5 enquiry types, artwork reference, privacy consent), Privacy Policy (draft).
+- Paper veil between pages, reveal on scroll, `prefers-reduced-motion` respected.
+- Copy: V1 from Drive `02_Copywriting`, editable in the backoffice (Texts).
+- While no real work is published, a **placeholder catalogue** (10 generated paintings,
+  2 collections) fills every page: `src/content/placeholder-catalogue.ts`. It disappears as
+  soon as one work is published in the backoffice (switch: `items.placeholderCatalogue`).
+- Photos (portrait, studio, process, Portugal, Instagram) are named image places
+  (`src/config/slots.ts`), replaceable in Backoffice → Images.
+
+Phase 2: backoffice wired with real photographs, Enquiries CRM (statuses, notes), email notifications.
+
+---
 
 ## Stack
 

@@ -1,15 +1,15 @@
-import Image from "next/image";
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import { items as itemConfig } from "@/config/items";
-import { BackgroundMedia } from "@/components/ui/BackgroundMedia";
-import { Button } from "@/components/ui/Button";
+import { Artwork } from "@/components/disa/Artwork";
+import { Entrance } from "@/components/disa/Entrance";
+import { ItemCard } from "@/components/site/ItemCard";
 import { EditorialImage } from "@/components/ui/EditorialImage";
-import { Paragraphs } from "@/components/ui/Paragraphs";
-import { SectionHeading } from "@/components/ui/SectionHeading";
-import { ItemGridStatic } from "@/components/site/ItemCard";
-import { getCollections, getFeaturedItems } from "@/lib/items";
+import { TextLink } from "@/components/ui/TextLink";
+import { getFeaturedItems } from "@/lib/items";
 import { pageMetadata } from "@/lib/seo";
+import { getChannels } from "@/lib/settings";
 import { getTexts } from "@/lib/texts";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -17,94 +17,139 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata({ title: seo.title, description: seo.description, path: "/" });
 }
 
+/* Placeholder pictures for photo places that have no photo yet */
+const greys = (seed: number, ratio: [number, number]) => ({ seed, ratio, style: "blobs" as const, palette: 8 });
+const igArt = [
+  { seed: 330, ratio: [1, 1] as const, style: "strokes" as const, palette: 6 },
+  { seed: 401, ratio: [1, 1] as const, style: "blobs" as const, palette: 5 },
+  { seed: 255, ratio: [1, 1] as const, style: "line" as const, palette: 1 },
+  { seed: 466, ratio: [1, 1] as const, style: "botanical" as const, palette: 3 },
+];
+
 export default async function HomePage() {
-  const [t, featured, collections] = await Promise.all([getTexts("home"), getFeaturedItems(6), getCollections()]);
+  const [t, featured, { social }] = await Promise.all([getTexts("home"), getFeaturedItems(5), getChannels()]);
+  const [hero, ...selected] = featured;
+  const instagram = social.find((c) => c.key === "instagram_url")?.href;
+  const heroRatio = hero?.art ? `${hero.art.ratio[0]} / ${hero.art.ratio[1]}` : "4 / 5";
 
   return (
     <>
-      {/* Hero — full-bleed image place "home-hero" (photo or background video) */}
-      <section className="relative isolate flex min-h-[calc(100svh-4rem)] items-end overflow-hidden text-paper lg:min-h-[calc(100svh-5rem)]">
-        <BackgroundMedia image={t.hero.media} video={t.hero.media.video} priority />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink/70 via-ink/20 to-transparent" />
-        <div className="container-site pb-16 lg:pb-24">
-          <p className="eyebrow text-paper/80">{t.hero.eyebrow}</p>
-          <h1 className="h1 mt-4 max-w-4xl text-balance">{t.hero.title}</h1>
-          <p className="body-copy mt-6 max-w-xl text-paper/85">{t.hero.text}</p>
-          <Button href={t.hero.cta.href} variant="outline-light" className="mt-10">
-            {t.hero.cta.label}
-          </Button>
+      {/* 01 Hero — the Secret Garden opens onto one work */}
+      <section className="relative grid min-h-svh items-end gap-10 overflow-hidden px-[var(--page-padding)] pb-16 pt-24 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16 lg:pt-28">
+        <div className="relative z-[6] grid max-w-[30rem] gap-6 pb-6 max-lg:order-2">
+          <p className="t-label text-muted" data-hero-step>
+            {t.hero.eyebrow}
+          </p>
+          <h1 className="t-statement" data-hero-step>
+            {t.hero.statement}
+          </h1>
+          <p data-hero-step>
+            <TextLink href={t.hero.cta.href}>{t.hero.cta.label}</TextLink>
+          </p>
         </div>
+        {hero && (
+          <Link
+            href={`${itemConfig.basePath}/${hero.slug}`}
+            className="group block self-center justify-self-center lg:justify-self-end"
+            style={{ width: `min(100%, calc(72svh * ${heroRatio}))` } as CSSProperties}
+            aria-label={`${hero.title}, view the work`}
+          >
+            <span className="block overflow-hidden">
+              <Artwork item={hero} priority sizes="(min-width: 1024px) 55vw, 100vw" dataHeroArt />
+            </span>
+            <span className="mt-3 flex gap-2 text-sm text-subtle" data-hero-step>
+              <span className="text-ink">{hero.title}</span>
+              {hero.fields.year ? <span>· {String(hero.fields.year)}</span> : null}
+            </span>
+          </Link>
+        )}
+        <Entrance />
       </section>
 
-      {/* Intro */}
-      <section className="section">
-        <div className="container-site grid gap-8 lg:grid-cols-[1fr_1.4fr]" data-reveal>
-          <h2 className="h2">{t.intro.title}</h2>
-          <Paragraphs items={t.intro.paragraphs} className="max-w-2xl text-ink/80" />
-        </div>
-      </section>
-
-      {/* Featured items */}
-      {featured.length > 0 && (
-        <section className="section border-t border-line">
-          <div className="container-site">
-            <div className="mb-12 flex flex-wrap items-end justify-between gap-6">
-              <SectionHeading eyebrow={t.featured.eyebrow} title={t.featured.title} />
-              <Button href={t.featured.cta.href || itemConfig.basePath} variant="text">
-                {t.featured.cta.label}
-              </Button>
+      {/* 02 Selected Works */}
+      {selected.length > 0 && (
+        <section className="px-[var(--page-padding)] pt-[var(--section-spacing)]">
+          <div className="mb-16 flex flex-wrap items-end justify-between gap-6 lg:mb-28">
+            <div className="grid gap-4" data-reveal>
+              <h2 className="t-display-l">{t.selected.title}</h2>
+              <p className="t-body text-muted">{t.selected.text}</p>
             </div>
-            <ItemGridStatic list={featured} />
+            <span data-reveal>
+              <TextLink href={t.selected.cta.href}>{t.selected.cta.label}</TextLink>
+            </span>
+          </div>
+          <div className="selected">
+            {selected.slice(0, 4).map((item) => (
+              <div key={item.id} data-reveal>
+                <ItemCard item={item} maxVh={75} />
+              </div>
+            ))}
           </div>
         </section>
       )}
 
-      {/* Collections */}
-      {collections.length > 0 && (
-        <section className="section border-t border-line">
-          <div className="container-site">
-            <SectionHeading eyebrow={t.collections.eyebrow} title={t.collections.title} className="mb-12" />
-            <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {collections.map((c) => (
-                <li key={c.id} data-reveal>
-                  <Link href={`${itemConfig.collections.basePath}/${c.slug}`} className="group block">
-                    <div className="relative aspect-[3/2] overflow-hidden bg-line">
-                      {c.cover && <Image src={c.cover} alt="" fill sizes="(min-width: 1024px) 33vw, 50vw" className="object-cover transition-transform duration-700 group-hover:scale-[1.03]" />}
-                    </div>
-                    <p className="h3 mt-4 group-hover:text-accent">{c.title}</p>
-                    <p className="text-sm text-muted">
-                      {c.count} {c.count === 1 ? itemConfig.singular.toLowerCase() : itemConfig.plural.toLowerCase()}
-                    </p>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-      )}
-
-      {/* About preview */}
-      <section className="section border-t border-line">
-        <div className="container-site grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
-          <EditorialImage image={t.about.image} sizes="(min-width: 1024px) 50vw, 100vw" className="aspect-[4/5] w-full" />
+      {/* 03 Artist introduction */}
+      <section className="px-[var(--page-padding)] pt-[var(--section-spacing)]">
+        <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-24">
           <div data-reveal>
-            <SectionHeading eyebrow={t.about.eyebrow} title={t.about.title} />
-            <p className="body-copy mt-6 max-w-lg text-ink/80">{t.about.text}</p>
-            <Button href={t.about.cta.href} variant="outline" className="mt-10">
-              {t.about.cta.label}
-            </Button>
+            <EditorialImage
+              image={t.intro.image}
+              sizes="(min-width: 1024px) 40vw, 100vw"
+              className="aspect-[3/4] w-full"
+              placeholder={{ art: greys(9, [3, 4]), caption: "Portrait placeholder" }}
+            />
+          </div>
+          <div className="grid max-w-[32rem] gap-6" data-reveal>
+            <h2 className="t-display-l">{t.intro.title}</h2>
+            {t.intro.paragraphs.map((p, i) => (
+              <p key={i} className={i === 0 ? "t-body-l" : "t-body text-muted"}>
+                {p}
+              </p>
+            ))}
+            <p>
+              <TextLink href={t.intro.cta.href}>{t.intro.cta.label}</TextLink>
+            </p>
           </div>
         </div>
       </section>
 
-      {/* Contact call to action */}
-      <section className="section bg-ink text-paper">
-        <div className="container-site max-w-3xl text-center" data-reveal>
-          <h2 className="h2">{t.contact.title}</h2>
-          <p className="body-copy mx-auto mt-6 max-w-xl text-paper/75">{t.contact.text}</p>
-          <Button href={t.contact.cta.href} variant="light" className="mt-10">
+      {/* 04 Instagram */}
+      <section className="pt-[var(--section-spacing)]">
+        <div className="bg-surface px-[var(--page-padding)] py-16 lg:py-24">
+          <div className="mb-12 flex flex-wrap items-end justify-between gap-6 lg:mb-16">
+            <div className="grid gap-4" data-reveal>
+              <h2 className="t-display-l">{t.instagram.title}</h2>
+              <p className="t-body text-muted">{t.instagram.text}</p>
+            </div>
+            {instagram && (
+              <span data-reveal>
+                <TextLink href={instagram}>{t.instagram.cta.label}</TextLink>
+              </span>
+            )}
+          </div>
+          <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {t.instagram.posts.map((post, i) => (
+              <li key={post.slot} data-reveal>
+                <a href={instagram ?? "#"} target="_blank" rel="noopener noreferrer" aria-label={`${post.alt} ${i + 1} on Instagram`} className="block">
+                  <EditorialImage image={post} sizes="(min-width: 1024px) 22vw, 45vw" className="aspect-square w-full" placeholder={{ art: igArt[i % igArt.length] }} />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* 05 Contact invitation */}
+      <section className="px-[var(--page-padding)] pt-[var(--section-spacing)] text-center">
+        <div className="mx-auto grid max-w-4xl justify-items-center gap-8" data-reveal>
+          <h2 className="t-display-m">{t.contact.title}</h2>
+          <p className="t-body text-muted">{t.contact.text}</p>
+          <Link
+            href={t.contact.cta.href}
+            className="font-display text-[clamp(44px,8vw,104px)] font-light italic leading-[1.05] [background:linear-gradient(currentColor,currentColor)_0_100%/0_1px_no-repeat] transition-[background-size] duration-[1200ms] ease-[var(--ease-garden)] hover:[background-size:100%_1px]"
+          >
             {t.contact.cta.label}
-          </Button>
+          </Link>
         </div>
       </section>
     </>

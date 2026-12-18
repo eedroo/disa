@@ -26,35 +26,36 @@ export type Slot = {
 
 export type SlotGroup = { page: string; href: string; slots: Slot[] };
 
-const LANDSCAPE = "Landscape 16:9";
+const LANDSCAPE = "Landscape 3:2";
 const PORTRAIT = "Portrait 4:5";
+const SQUARE = "Square 1:1";
 
+/*
+ * Works (paintings) are not slots: they are added in Backoffice → Works.
+ * The Home hero shows the first featured work. These are the other photos.
+ */
 export const slotGroups: SlotGroup[] = [
   {
     page: "Home",
     href: "/",
     slots: [
-      { slot: "home-hero", label: "Hero (full screen)", format: `${LANDSCAPE} · at least 2000 px wide`, video: "background" },
-      { slot: "home-about", label: "About preview", format: PORTRAIT, borrowsFrom: "about-portrait" },
+      { slot: "home-portrait", label: "Portrait beside “An ever-changing practice.”", format: "Portrait 3:4", borrowsFrom: "about-portrait" },
+      { slot: "instagram-1", label: "Instagram 1", format: SQUARE },
+      { slot: "instagram-2", label: "Instagram 2", format: SQUARE },
+      { slot: "instagram-3", label: "Instagram 3", format: SQUARE },
+      { slot: "instagram-4", label: "Instagram 4", format: SQUARE },
     ],
-  },
-  {
-    page: "Works",
-    href: "/works",
-    slots: [{ slot: "works-hero", label: "Header", format: `${LANDSCAPE} · wide, calm image` }],
   },
   {
     page: "About",
     href: "/about",
     slots: [
-      { slot: "about-portrait", label: "Portrait", format: PORTRAIT },
-      { slot: "about-studio", label: "Studio / process", format: LANDSCAPE },
+      { slot: "about-portrait", label: "Editorial portrait", format: PORTRAIT, alsoUsedOn: "Home, until it has its own portrait" },
+      { slot: "about-studio", label: "Studio", format: PORTRAIT },
+      { slot: "about-process", label: "Process (hands, materials)", format: LANDSCAPE },
+      { slot: "about-detail", label: "Detail of a painting", format: "Portrait 3:4" },
+      { slot: "about-portugal", label: "Portugal", format: LANDSCAPE },
     ],
-  },
-  {
-    page: "Contact",
-    href: "/contact",
-    slots: [{ slot: "contact-side", label: "Image beside the form", format: PORTRAIT }],
   },
   {
     page: "Sharing",

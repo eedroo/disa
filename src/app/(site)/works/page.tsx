@@ -1,16 +1,16 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { items as itemConfig } from "@/config/items";
-import { ItemCard } from "@/components/site/ItemCard";
-import { ItemFilters } from "@/components/site/ItemFilters";
-import { PageHero } from "@/components/site/PageHero";
-import { filterOptions, getCollections, getPublishedItems } from "@/lib/items";
+import { ClosingInvitation, CollectionHeader, WorksSequence } from "@/components/disa/WorksSequence";
+import { TextLink } from "@/components/ui/TextLink";
+import { getCollections, getPublishedItems } from "@/lib/items";
 import { pageMetadata } from "@/lib/seo";
 import { getTexts } from "@/lib/texts";
 
 /*
- * Works index. The URL comes from this folder's name: if you change
- * items.basePath in src/config/items.ts, rename src/app/(site)/works too.
+ * Works — collections, then individual works (copy V1, 02 Works).
+ * No filters, no sorting by availability (DS: not a shop).
+ * The URL comes from this folder's name (items.basePath).
  */
 export async function generateMetadata(): Promise<Metadata> {
   const { seo } = await getTexts("works");
@@ -19,42 +19,83 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function WorksPage() {
   const [t, list, collections] = await Promise.all([getTexts("works"), getPublishedItems(), getCollections()]);
-  const filters = filterOptions(list).map(({ field, values }) => ({ key: field.key, label: field.label, values }));
+  const grouped = collections.map((c) => ({ collection: c, items: list.filter((i) => i.collection?.id === c.id) })).filter((g) => g.items.length);
+  const individual = list.filter((i) => !i.collection || !collections.some((c) => c.id === i.collection!.id));
 
   return (
     <>
-      <PageHero eyebrow={t.hero.eyebrow} title={t.hero.title} text={t.hero.text} image={t.hero.image} />
-      <section className="section">
-        <div className="container-site">
-          {collections.length > 0 && (
-            <nav aria-label={itemConfig.collections.plural} className="mb-8 flex flex-wrap gap-2">
-              <span className="rounded-full border border-ink bg-ink px-4 py-1.5 text-sm text-paper">{t.filters.all}</span>
-              {collections.map((c) => (
-                <Link key={c.id} href={`${itemConfig.collections.basePath}/${c.slug}`} className="rounded-full border border-line px-4 py-1.5 text-sm transition hover:border-ink/40">
-                  {c.title}
-                </Link>
+      {/* 01 Introduction */}
+      <header className="page-top grid gap-5 px-[var(--page-padding)]">
+        <h1 className="t-display-l">{t.hero.title}</h1>
+        <p className="t-statement max-w-[24em] text-[length:var(--fs-display-m)]">{t.hero.statement}</p>
+        <p className="t-body-l text-muted">{t.hero.text}</p>
+      </header>
+
+      {list.length === 0 && <p className="t-body px-[var(--page-padding)] pt-24 text-muted">{t.empty}</p>}
+
+      {/* 02 Collections */}
+      {grouped.length > 0 && (
+        <section className="px-[var(--page-padding)] pt-[var(--section-spacing)]" aria-labelledby="collections-title">
+          <div className="grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-24" data-reveal>
+            <div className="grid content-start gap-4">
+              <h2 id="collections-title" className="t-display-m">
+                {t.collections.title}
+              </h2>
+              {t.collections.paragraphs.map((p, i) => (
+                <p key={i} className="t-body text-muted">
+                  {p}
+                </p>
               ))}
-            </nav>
-          )}
-          {list.length === 0 ? (
-            <p className="body-copy py-16 text-center text-muted">{t.empty}</p>
-          ) : (
-            <ItemFilters filters={filters} allLabel={t.filters.all}>
-              <ul className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-                {list.map((item, i) => (
-                  <li
-                    key={item.id}
-                    data-item
-                    {...Object.fromEntries(filters.map((f) => [`data-f-${f.key}`, String(item.fields[f.key] ?? "")]))}
-                  >
-                    <ItemCard item={item} priority={i < 3} />
-                  </li>
-                ))}
-              </ul>
-            </ItemFilters>
-          )}
-        </div>
-      </section>
+              <p>
+                <TextLink href="#works-list">{t.collections.cta.label}</TextLink>
+              </p>
+            </div>
+            <ul className="border-t border-line">
+              {grouped.map(({ collection: c, items }) => (
+                <li key={c.id} className="border-b border-line">
+                  <Link href={`${itemConfig.collections.basePath}/${c.slug}`} className="group flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-6">
+                    <span className="t-title decoration-1 underline-offset-[6px] group-hover:underline">{c.title}</span>
+                    <span className="t-caption">
+                      {items.length} {items.length === 1 ? "work" : "works"}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      {/* 03–04 Each collection, then its works */}
+      <div id="works-list">
+        {grouped.map(({ collection: c, items }, gi) => (
+          <section key={c.id} aria-label={c.title}>
+            <CollectionHeader title={c.title} text={c.description || undefined}>
+              <p>
+                <TextLink href={`${itemConfig.collections.basePath}/${c.slug}`}>{t.collections.explore}</TextLink>
+              </p>
+            </CollectionHeader>
+            <WorksSequence list={items} priorityFirst={gi === 0} />
+          </section>
+        ))}
+
+        {/* 05 Individual works */}
+        {individual.length > 0 && (
+          <section aria-label={t.individual.title}>
+            {grouped.length > 0 ? (
+              <CollectionHeader id="individual-works" title={t.individual.title} text={t.individual.text} />
+            ) : (
+              <div className="pt-[var(--section-spacing)]" />
+            )}
+            <WorksSequence list={individual} priorityFirst={grouped.length === 0} />
+          </section>
+        )}
+      </div>
+
+      {/* 06 Closing invitation */}
+      <ClosingInvitation title={t.closing.title} text={t.closing.text}>
+        <TextLink href={t.closing.cta.href}>{t.closing.cta.label}</TextLink>
+      </ClosingInvitation>
     </>
   );
 }
