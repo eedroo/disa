@@ -44,6 +44,11 @@ export const slotGroups: SlotGroup[] = [
       { slot: "instagram-2", label: "Instagram 2", format: SQUARE },
       { slot: "instagram-3", label: "Instagram 3", format: SQUARE },
       { slot: "instagram-4", label: "Instagram 4", format: SQUARE },
+      // "Get in touch" background slideshow: only the slides that have a photo are shown
+      { slot: "home-contact-1", label: "“Get in touch” slideshow, photo 1", format: "Landscape 16:9" },
+      { slot: "home-contact-2", label: "“Get in touch” slideshow, photo 2", format: "Landscape 16:9" },
+      { slot: "home-contact-3", label: "“Get in touch” slideshow, photo 3", format: "Landscape 16:9" },
+      { slot: "home-contact-4", label: "“Get in touch” slideshow, photo 4", format: "Landscape 16:9" },
     ],
   },
   {

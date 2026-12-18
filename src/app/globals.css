@@ -311,3 +311,31 @@ html.intro .garden-back { opacity: 1; }
 /* DS CollectionHeader: a pause before each collection — 128 mobile, 256 desktop */
 .collection-gap { margin-top: 128px; }
 @media (min-width: 1024px) { .collection-gap { margin-top: 256px; } }
+
+/* ── Home "Get in touch": background slideshow ─────────────────────────── */
+.slideshow__slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: scale(1.02);
+  transition:
+    opacity 1800ms var(--ease-garden),
+    transform 0s linear 1800ms;
+}
+.slideshow__slide[data-active] {
+  opacity: 1;
+  transform: scale(1.1);
+  transition:
+    opacity 1800ms var(--ease-garden),
+    transform 7800ms linear;
+}
+/* the shade that keeps the words readable on any photo */
+.slideshow-shade {
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 50%, rgb(30 27 23 / 0.55), rgb(30 27 23 / 0.25) 70%, transparent),
+    linear-gradient(rgb(30 27 23 / 0.35), rgb(30 27 23 / 0.45));
+}
+@media (prefers-reduced-motion: reduce) {
+  .slideshow__slide,
+  .slideshow__slide[data-active] { transform: none; transition: opacity 300ms; }
+}
