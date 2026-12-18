@@ -125,24 +125,26 @@ export function Entrance() {
       const b = brand?.getBoundingClientRect();
       const scale = brand ? parseFloat(getComputedStyle(brand).fontSize) / parseFloat(getComputedStyle(mark).fontSize) : 0.25;
       const brandColor = brand ? getComputedStyle(brand).color : "#3b2519";
-      // Everything moves from the first frame to the last: no layer waits, none stops halfway.
+      const T = 900;
+
       // 0. the painted garden appears (softly: it is drawn just before)
       layers.forEach((l) => add(l.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 350, easing: "ease-out" }));
-      // 1. DISA in the garden, while we already start walking
-      add(mark, [{ opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)" }], { delay: 50, duration: 550, easing: "cubic-bezier(.22,.61,.36,1)" });
-      // 2. the walk: it starts slowly and gathers pace; the near plants leave the screen still moving,
-      //    the far ones glide to the margins. The sway (rotation only) rides on top, so it never
-      //    reverses the movement.
+      // 1. DISA in the closed garden
+      add(mark, [{ opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)" }], { delay: 150, duration: 1000, easing: "cubic-bezier(.22,.61,.36,1)" });
+      // 2. the walk: near plants first, far ones right after, all in one continuous move
       layers.forEach((l) => {
-        const timing = { delay: (4 - l.depth) * 15 + (l.side > 0 ? 10 : 0), duration: settles(l.depth) ? 1900 : 1500 };
-        add(l.el, walkKeyframes(l), { ...timing, easing: settles(l.depth) ? "cubic-bezier(.55,.03,.25,1)" : "cubic-bezier(.55,.06,.7,.62)" });
-        add(l.el, swayKeyframes(l), { ...timing, composite: "add" });
+        const timing = {
+          delay: T + (4 - l.depth) * 80 + (l.side > 0 ? 40 : 0),
+          duration: settles(l.depth) ? 2500 : 1900,
+        };
+        add(l.el, walkKeyframes(l), { ...timing, easing: settles(l.depth) ? "cubic-bezier(.4,0,.15,1)" : "cubic-bezier(.42,0,.35,1)" });
+        add(l.el, swayKeyframes(l, W), { ...timing, composite: "add" });
       });
-      add(back.current, [{ opacity: 1 }, { opacity: 0 }], { delay: 600, duration: 900, easing: "cubic-bezier(.5,0,.5,1)" });
+      add(back.current, [{ opacity: 1 }, { opacity: 0 }], { delay: T + 150, duration: 1300, easing: "cubic-bezier(.5,0,.5,1)" });
       // 3. the work comes out of the shade, as if we were getting closer
       add(art, [{ transform: "scale(1.12)", filter: "brightness(.45) saturate(.8)" }, { transform: "none", filter: "none" }], {
-        delay: 300,
-        duration: 1600,
+        delay: T + 100,
+        duration: 2900,
         easing: "cubic-bezier(.3,0,.2,1)",
       });
       // DISA takes the wordmark colour while it glides into the header
@@ -153,13 +155,13 @@ export function Entrance() {
           { offset: 0.4, color: brandColor },
           { transform: b ? `translate(${b.left - a.left}px, ${b.top - a.top}px) scale(${scale})` : "none", color: brandColor },
         ],
-        { delay: 750, duration: 1150, easing: "cubic-bezier(.55,0,.2,1)" },
+        { delay: 1500, duration: 2100, easing: "cubic-bezier(.55,0,.2,1)" },
       );
-      add(mark, [{ visibility: "visible" }, { visibility: "hidden" }], { delay: 1900, duration: 1 });
-      add(brand, [{ opacity: 0 }, { opacity: 1 }], { delay: 1900, duration: 1 });
+      add(mark, [{ visibility: "visible" }, { visibility: "hidden" }], { delay: 3600, duration: 1 });
+      add(brand, [{ opacity: 0 }, { opacity: 1 }], { delay: 3600, duration: 1 });
       // 4. hero text, then the navigation
-      steps.forEach((el, i) => add(el, [{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { delay: 1250 + i * 110, duration: 650, easing: "ease-out" }));
-      add(links, [{ opacity: 0 }, { opacity: 1 }], { delay: 1500, duration: 500 });
+      steps.forEach((el, i) => add(el, [{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { delay: 2900 + i * 180, duration: 1000, easing: "ease-out" }));
+      add(links, [{ opacity: 0 }, { opacity: 1 }], { delay: 3500, duration: 800 });
     }
 
     Promise.all(anims.map((x) => x.finished)).then(finish, finish);
