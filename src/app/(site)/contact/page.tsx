@@ -1,12 +1,11 @@
-import Link from "next/link";
 import type { Metadata } from "next";
-import { items as itemConfig } from "@/config/items";
 import { contactForm, legalLinks } from "@/config/site";
 import { Artwork } from "@/components/disa/Artwork";
+import { Plate } from "@/components/disa/Plate";
 import { ContactForm } from "@/components/site/ContactForm";
 import { EditorialImage } from "@/components/ui/EditorialImage";
 import { TextLink } from "@/components/ui/TextLink";
-import { getFeaturedItems, getItem, type Item } from "@/lib/items";
+import { getFeaturedItems, getItem } from "@/lib/items";
 import { pageMetadata } from "@/lib/seo";
 import { getChannels } from "@/lib/settings";
 import { getTexts } from "@/lib/texts";
@@ -26,19 +25,6 @@ const igArt = [
   { seed: 466, ratio: [1, 1] as const, style: "botanical" as const, palette: 3 },
 ];
 const tilt = ["-rotate-3", "rotate-2 sm:translate-y-10", "-rotate-1 sm:-translate-y-4", "rotate-3 sm:translate-y-6"];
-
-/** A work in its own proportion, with its title underneath (links to the work). */
-function Plate({ item, sizes, className = "", tone = "text-subtle" }: { item: Item; sizes: string; className?: string; tone?: string }) {
-  return (
-    <Link href={`${itemConfig.basePath}/${item.slug}`} className={`group block ${className}`} aria-label={`${item.title}, view the work`}>
-      <Artwork item={item} sizes={sizes} hover />
-      <span className={`mt-3 flex gap-2 text-sm ${tone}`}>
-        <span className="italic">{item.title}</span>
-        {item.fields.year ? <span>· {String(item.fields.year)}</span> : null}
-      </span>
-    </Link>
-  );
-}
 
 /**
  * Contact (copy V1, 05) as an editorial sequence, each part in its own DS colour:

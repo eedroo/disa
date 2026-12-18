@@ -10,6 +10,7 @@ export const about = {
     description: "Disa is an adventurous, eclectic and nonconformist painter based in Portugal.",
   },
   intro: {
+    eyebrow: "About",
     title: "About Disa",
     statement: "An artist in constant evolution.",
     paragraphs: [
@@ -38,6 +39,7 @@ export const about = {
     image: photo("about-detail", "Detail of a painting by Disa"),
   },
   portugal: {
+    word: "Portugal",
     title: "Currently based in Portugal.",
     paragraphs: [
       "Living in Portugal, Disa draws inspiration from the country's history and the environment around her.",
