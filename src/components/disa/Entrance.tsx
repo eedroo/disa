@@ -1,40 +1,80 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { gardenMarkup } from "./garden";
+import { buildGarden, settles, walkKeyframes, type GardenLayer } from "./garden";
 
-const STORAGE_KEY = "disa-intro";
 /* Unmount ends the intro, but a remount straight away (React dev double effects) plays it again. */
 let pendingExit: number | undefined;
 
+type Host = HTMLDivElement & { rebuild?: () => Promise<GardenLayer[]> };
+
 /**
- * DS EntranceAnimation — "Secret Garden" (Home, first visit of the session, about 6 s):
- * 1. foliage closed; 2. DISA appears in the centre; 3. the foliage parts, the hero
- * work comes out of the shade; 4. the mark turns ink-chocolate and settles into the
- * header; 5. hero text, then navigation. Skip: button, Esc, wheel, touch or a key.
- * Reduced motion: no movement, the foliage fades in place (about 1.7 s).
- *
- * The garden stays in the hero afterwards, parted, with a few leaves at the margins.
+ * DS EntranceAnimation — "Secret Garden", on every visit of the Home (about 7 s).
+ * 1. the garden is closed and DISA appears in the centre;
+ * 2. we walk forward into it: the near plants brush past us and grow as they leave,
+ *    each one pushed against the next, swinging back across before going on its way;
+ *    the far ones part and stay at the margins (on phones too);
+ * 3. the hero work comes out of the shade, DISA takes its chocolate and settles in the
+ *    header; 4. hero text one line at a time, then the navigation.
+ * Reduced motion: no movement, the garden fades in place (about 1.7 s).
  * Whether to play is decided before first paint by the `intro` class (src/app/layout.tsx).
  */
 export function Entrance() {
-  const garden = useRef<SVGSVGElement>(null);
+  const host = useRef<Host>(null);
+  const back = useRef<HTMLDivElement>(null);
   const logo = useRef<HTMLDivElement>(null);
-  const skipBtn = useRef<HTMLButtonElement>(null);
+
+  // Build the garden for this screen, and rebuild it (at rest) when the size changes.
+  useEffect(() => {
+    const el = host.current!;
+    let size = "";
+    const sizeKey = () => {
+      const r = el.getBoundingClientRect();
+      return { r, key: `${Math.round(r.width)}x${Math.round(r.height / 80)}` };
+    };
+    el.rebuild = () => {
+      const { r, key } = sizeKey();
+      size = key;
+      return buildGarden(el, r.width, r.height);
+    };
+    const maybeBuild = () => {
+      if (document.documentElement.classList.contains("intro")) return;
+      if (sizeKey().key !== size) el.rebuild!();
+    };
+    maybeBuild();
+    let t: number | undefined;
+    const onResize = () => {
+      window.clearTimeout(t);
+      t = window.setTimeout(maybeBuild, 200);
+    };
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      window.clearTimeout(t);
+    };
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
     window.clearTimeout(pendingExit);
     if (!root.classList.contains("intro")) return;
-    try {
-      sessionStorage.setItem(STORAGE_KEY, "1");
-    } catch {}
+    let unmounted = false;
+    let cleanup: (() => void) | undefined;
+    host.current!.rebuild!().then((layers) => {
+      if (!unmounted) cleanup = play(layers);
+    });
+    return () => {
+      unmounted = true;
+      cleanup?.();
+      pendingExit = window.setTimeout(() => root.classList.remove("intro"), 50);
+    };
+  }, []);
 
-    const svg = garden.current!;
+  /** Runs the choreography on freshly built layers; returns a cleanup. */
+  function play(layers: GardenLayer[]) {
+    const root = document.documentElement;
+    const gardenHost = host.current!;
     const mark = logo.current!;
-    const parts = [...svg.querySelectorAll<SVGGElement>(".part")];
-    const back = svg.querySelector<SVGGElement>(".bk")!;
-    const leaves = parts.filter((p) => p !== back);
     const brand = document.querySelector<HTMLElement>("[data-brand]");
     const links = document.querySelector<HTMLElement>("[data-nav-links]");
     const steps = [...document.querySelectorAll<HTMLElement>("[data-hero-step]")];
@@ -44,56 +84,61 @@ export function Entrance() {
     const add = (el: Element | null, k: Keyframe[], o: KeyframeAnimationOptions) => {
       if (el) anims.push(el.animate(k, { fill: "both", ...o }));
     };
-    const endOf = (g: SVGGElement) => g.style.getPropertyValue("--end");
     let done = false;
-    let unmounted = false;
-
-    const finish = () => {
-      if (done || unmounted) return;
-      done = true;
-      root.classList.remove("intro");
-      // Drop the animation layers: CSS already holds the final state.
-      requestAnimationFrame(() => anims.forEach((a) => a.cancel()));
-      remove();
-    };
-    const skip = () => anims.forEach((a) => a.finish());
+    let stopped = false;
 
     window.scrollTo(0, 0);
+    const W = gardenHost.getBoundingClientRect().width;
+    // closed garden: every layer at rest, in front of the hero
+    layers.forEach((l) => (l.el.style.transform = "none"));
+
+    const finish = () => {
+      if (done || stopped) return;
+      done = true;
+      layers.forEach((l) => (l.el.style.transform = l.end));
+      root.classList.remove("intro");
+      requestAnimationFrame(() => anims.forEach((a) => a.cancel()));
+    };
 
     if (reduced) {
       add(mark, [{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }], { duration: 1100 });
-      leaves.forEach((g) => add(g, [{ transform: "none", opacity: 1 }, { transform: "none", opacity: 0, offset: 0.55 }, { transform: endOf(g), opacity: 0, offset: 0.56 }, { transform: endOf(g), opacity: 1 }], { duration: 1500, delay: 200 }));
-      add(back, [{ opacity: 1 }, { opacity: 0 }], { duration: 800, delay: 200 });
+      layers.forEach((l) =>
+        add(
+          l.el,
+          settles(l.depth)
+            ? [{ transform: "none", opacity: 1 }, { transform: "none", opacity: 0, offset: 0.55 }, { transform: l.end, opacity: 0, offset: 0.56 }, { transform: l.end, opacity: 1 }]
+            : [{ transform: "none", opacity: 1 }, { transform: "none", opacity: 0 }],
+          { duration: 1500, delay: 200 },
+        ),
+      );
+      add(back.current, [{ opacity: 1 }, { opacity: 0 }], { duration: 800, delay: 200 });
       [...steps, art, links, brand].forEach((el, i) => add(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: 900 + i * 90 }));
     } else {
-      // Centre the mark, then compute how it travels to the header wordmark.
       mark.style.left = `${(innerWidth - mark.offsetWidth) / 2}px`;
       mark.style.top = `${(innerHeight - mark.offsetHeight) / 2}px`;
       const a = mark.getBoundingClientRect();
       const b = brand?.getBoundingClientRect();
       const scale = brand ? parseFloat(getComputedStyle(brand).fontSize) / parseFloat(getComputedStyle(mark).fontSize) : 0.25;
       const brandColor = brand ? getComputedStyle(brand).color : "#3b2519";
-      const T = 1500;
-      const E = "cubic-bezier(.6,0,.25,1)";
+      const T = 1400;
 
-      // 01–02: closed garden, the mark appears
-      add(mark, [{ opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0)" }], { delay: 400, duration: 1300, easing: "ease-out" });
-      // 03–05: a glimpse, a pause, then the foliage parts
-      add(back, [{ opacity: 1 }, { offset: 0.22, opacity: 1 }, { offset: 0.4, opacity: 0 }, { opacity: 0 }], { delay: T, duration: 3600, easing: E });
-      leaves.forEach((g) =>
-        add(
-          g,
-          [
-            { transform: "none" },
-            { offset: 0.32, transform: g.dataset.mid, easing: "ease-in-out" },
-            { offset: 0.42, transform: g.dataset.mid, easing: E },
-            { transform: endOf(g) },
-          ],
-          { delay: T, duration: 3600, easing: "ease-out" },
-        ),
+      // 1. DISA in the closed garden
+      add(mark, [{ opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)" }], { delay: 300, duration: 1400, easing: "cubic-bezier(.22,.61,.36,1)" });
+      // 2. the walk: near plants first, far ones after
+      layers.forEach((l) =>
+        add(l.el, walkKeyframes(l, W), {
+          delay: T + (4 - l.depth) * 140 + (l.side > 0 ? 60 : 0),
+          duration: settles(l.depth) ? 3700 : 2900,
+        }),
       );
-      add(art, [{ transform: "scale(1.1)", filter: "brightness(.55)" }, { transform: "none", filter: "none" }], { delay: T, duration: 4200, easing: "cubic-bezier(.3,0,.2,1)" });
-      // The mark takes the wordmark colour as the garden opens, then settles into the header
+      add(back.current, [{ opacity: 1 }, { opacity: 1, offset: 0.25 }, { opacity: 0 }], { delay: T, duration: 2200, easing: "cubic-bezier(.65,0,.35,1)" });
+      // 3. the work comes out of the shade, as if we were getting closer
+      add(art, [{ transform: "scale(1.14)", filter: "brightness(.45) saturate(.8)" }, { transform: "none", filter: "none" }], {
+        delay: T + 200,
+        duration: 4400,
+        easing: "cubic-bezier(.3,0,.2,1)",
+      });
+      // DISA takes the wordmark colour and settles into the header
       add(
         mark,
         [
@@ -101,61 +146,33 @@ export function Entrance() {
           { offset: 0.35, transform: "none", color: brandColor, easing: "cubic-bezier(.65,0,.35,1)" },
           { transform: b ? `translate(${b.left - a.left}px, ${b.top - a.top}px) scale(${scale})` : "none", color: brandColor },
         ],
-        { delay: 2400, duration: 3200 },
+        { delay: 2700, duration: 3200 },
       );
-      add(mark, [{ opacity: 1 }, { opacity: 0 }], { delay: 5600, duration: 1 });
-      add(brand, [{ opacity: 0 }, { opacity: 1 }], { delay: 5600, duration: 1 });
-      // 06: hero text one by one, then the navigation
-      steps.forEach((el, i) => add(el, [{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { delay: 4700 + i * 260, duration: 1300, easing: "ease-out" }));
-      add(links, [{ opacity: 0 }, { opacity: 1 }], { delay: 5700, duration: 1000 });
+      add(mark, [{ visibility: "visible" }, { visibility: "hidden" }], { delay: 5900, duration: 1 });
+      add(brand, [{ opacity: 0 }, { opacity: 1 }], { delay: 5900, duration: 1 });
+      // 4. hero text, then the navigation
+      steps.forEach((el, i) => add(el, [{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { delay: 5000 + i * 260, duration: 1300, easing: "ease-out" }));
+      add(links, [{ opacity: 0 }, { opacity: 1 }], { delay: 6000, duration: 1000 });
     }
 
     Promise.all(anims.map((x) => x.finished)).then(finish, finish);
 
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" || e.key === " " || e.key === "Enter" || e.key.startsWith("Arrow") || e.key === "PageDown") skip();
-    };
-    const opts = { passive: true } as const;
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("wheel", skip, opts);
-    window.addEventListener("touchmove", skip, opts);
-    skipBtn.current?.addEventListener("click", skip);
-    function remove() {
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("wheel", skip);
-      window.removeEventListener("touchmove", skip);
-    }
     return () => {
-      unmounted = true;
-      remove();
+      stopped = true;
       anims.forEach((x) => x.cancel());
-      pendingExit = window.setTimeout(() => root.classList.remove("intro"), 50);
+      layers.forEach((l) => (l.el.style.transform = l.end));
     };
-  }, []);
+  }
 
   return (
     <>
-      <svg
-        ref={garden}
-        className="garden pointer-events-none absolute inset-0 z-[5] h-full w-full"
-        viewBox="0 0 1600 1000"
-        preserveAspectRatio="xMidYMid slice"
-        aria-hidden
-        dangerouslySetInnerHTML={{ __html: gardenMarkup }}
-      />
+      <div ref={host} className="garden pointer-events-none absolute inset-0 z-[5] overflow-hidden" aria-hidden>
+        <div ref={back} className="garden-back absolute inset-0 z-0 bg-foliage-900" />
+      </div>
       <div className="entrance" aria-hidden>
         <div ref={logo} className="wordmark fixed left-1/2 top-1/2 z-[60] origin-top-left text-[length:var(--fs-wordmark)] text-on-foliage opacity-0">
           Disa
         </div>
-      </div>
-      <div className="entrance">
-        <button
-          ref={skipBtn}
-          type="button"
-          className="t-label fixed bottom-7 right-[var(--page-padding)] z-[61] min-h-11 cursor-pointer px-0 py-3.5 text-on-foliage opacity-90 max-sm:bottom-20"
-        >
-          Skip intro
-        </button>
       </div>
     </>
   );

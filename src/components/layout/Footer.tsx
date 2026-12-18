@@ -3,21 +3,26 @@ import { legalLinks, navigation, site } from "@/config/site";
 import { getChannels } from "@/lib/settings";
 import { getTexts } from "@/lib/texts";
 
-/** DS Footer (copy V1): wordmark, "Paintings & Works / Based in Portugal.", menu, Instagram · Email, rights. */
+const link = "decoration-1 underline-offset-4 hover:text-ink hover:underline";
+
+/**
+ * DS Footer: a `line` rule and 96px of breathing space; DISA, "Paintings & Works",
+ * "Based in Portugal."; menu; Instagram and email; then a legal line.
+ * Three columns (2fr 1fr 1fr) from 600px, one column on phones.
+ */
 export async function Footer() {
   const [{ social, contact }, t] = await Promise.all([getChannels(), getTexts("site")]);
   const instagram = social.find((c) => c.key === "instagram_url");
   const email = contact.find((c) => c.key === "email");
-  const link = "transition-colors duration-[var(--dur-hover)] hover:text-ink";
 
   return (
-    <footer className="mt-[var(--section-spacing)] border-t border-line">
-      <div className="grid grid-cols-2 gap-10 px-[var(--page-padding)] pb-10 pt-16 text-sm text-subtle lg:grid-cols-4 lg:pt-24">
-        <div className="col-span-2 lg:col-span-1">
+    <footer className="mt-[var(--section-spacing)] grid gap-12 border-t border-line px-[var(--page-padding)] pb-10 pt-24 text-sm text-subtle">
+      <div className="grid gap-12 sm:grid-cols-[2fr_1fr_1fr]">
+        <div>
           <Link href="/" className="wordmark" aria-label={`${site.name}, home`}>
             {site.name}
           </Link>
-          <p className="mt-3">
+          <p className="mt-2">
             {t.tagline}
             <br />
             {t.footer.location}
@@ -50,14 +55,14 @@ export async function Footer() {
             </li>
           )}
         </ul>
-        <div className="col-span-2 grid content-start gap-1 lg:col-span-1">
-          <p>{t.footer.rights}</p>
-          {legalLinks.map((l) => (
-            <Link key={l.href} href={l.href} className={link}>
-              {l.label}
-            </Link>
-          ))}
-        </div>
+      </div>
+      <div className="flex flex-wrap justify-between gap-4">
+        <p>{t.footer.rights}</p>
+        {legalLinks.map((l) => (
+          <Link key={l.href} href={l.href} className={link}>
+            {l.label}
+          </Link>
+        ))}
       </div>
     </footer>
   );

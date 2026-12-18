@@ -25,6 +25,8 @@ export type Collection = {
 
 const PLACEHOLDER_IDS = 900000;
 
+const featuredRank = new Map(placeholderWorks.map((w) => [w.slug, w.featured ?? 0]));
+
 const placeholderItems: Item[] = placeholderWorks.map((w, i) => {
   const ci = placeholderCollections.findIndex((c) => c.slug === w.collection);
   return {
@@ -127,6 +129,7 @@ const getRealItems = cache(
 export async function getFeaturedItems(limit = 6): Promise<Item[]> {
   const all = await getPublishedItems();
   const featured = all.filter((i) => i.featured);
+  if (await usingPlaceholders()) featured.sort((a, b) => (featuredRank.get(a.slug) ?? 0) - (featuredRank.get(b.slug) ?? 0));
   return (featured.length ? featured : all).slice(0, limit);
 }
 

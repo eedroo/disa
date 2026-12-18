@@ -219,17 +219,41 @@ body {
   transform: none;
 }
 
-/* ---------- Page veil: paper covers and uncovers between pages ---------- */
+/* ---------- Loader between pages: paper veil, DISA and a rule drawing underneath ---------- */
+:root { --veil-in: 320ms; }
 .page-veil {
   position: fixed;
   inset: 0;
   z-index: 80;
+  display: grid;
+  place-items: center;
   background: var(--color-paper);
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-  transition: opacity calc(var(--dur-page) / 2) var(--ease-veil);
+  transition: opacity 420ms var(--ease-veil), visibility 0s linear 420ms;
 }
-.page-veil[data-state="cover"] { opacity: 1; pointer-events: auto; }
+.page-veil[data-state="cover"] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity var(--veil-in) var(--ease-veil), visibility 0s;
+}
+.page-veil__mark { display: grid; justify-items: center; gap: 18px; opacity: 0; transform: translateY(6px); transition: opacity 300ms var(--ease-garden), transform 600ms var(--ease-garden); }
+.page-veil[data-state="cover"] .page-veil__mark { opacity: 1; transform: none; transition-delay: 120ms; }
+.page-veil__rule { display: block; width: 96px; height: 1px; background: var(--color-chocolate); opacity: 0.55; transform: scaleX(0); transform-origin: left; }
+.page-veil[data-state="cover"] .page-veil__rule { animation: veil-draw 1100ms var(--ease-garden) 180ms both; }
+@keyframes veil-draw {
+  0% { transform: scaleX(0); transform-origin: left; }
+  60% { transform: scaleX(1); transform-origin: left; }
+  61% { transform: scaleX(1); transform-origin: right; }
+  100% { transform: scaleX(0.15); transform-origin: right; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --veil-in: 120ms; }
+  .page-veil__mark { transform: none; }
+  .page-veil[data-state="cover"] .page-veil__rule { animation: none; transform: scaleX(1); }
+}
 
 /* ---------- Entrance (Secret Garden), Home, first visit of the session ---------- */
 .entrance { display: none; }
@@ -275,8 +299,15 @@ html.intro [data-hero-step] { opacity: 0; }
   .selected > :nth-child(4) { grid-column: 7 / 12; margin-top: 12vh; }
 }
 
-/* Garden layers: parted by default (leaves at the margins), closed while the intro plays */
-.garden .part { transform: var(--end, none); }
-.garden .bk { opacity: 0; }
-html.intro .garden .part { transform: none; }
-html.intro .garden .bk { opacity: 1; }
+/* Garden: the dark depth behind the leaves shows only while the intro plays */
+.garden-back { opacity: 0; }
+html.intro .garden-back { opacity: 1; }
+
+/* ---------- DS refinements (bundle.css parity) ---------- */
+.text-link--quiet { color: var(--color-muted); }
+.text-link--quiet:hover { color: var(--color-ink); }
+.field-input:hover { border-bottom-color: var(--color-muted); }
+.field-input:focus:hover { border-bottom-color: var(--color-ink); }
+/* DS CollectionHeader: a pause before each collection — 128 mobile, 256 desktop */
+.collection-gap { margin-top: 128px; }
+@media (min-width: 1024px) { .collection-gap { margin-top: 256px; } }
