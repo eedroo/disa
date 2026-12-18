@@ -33,10 +33,10 @@ export const viewport: Viewport = {
 /*
  * Runs before first paint:
  * - `js` turns on reveal animations (without JS everything stays visible);
- * - `intro` closes the garden on the Home, only on the first visit of the session
- *   `/?intro` replays it on demand (for reviews); the 10 s timeout is a safety net if the animation script never runs.
+ * - `intro` closes the garden on the Home: every visitor walks through the entrance on
+ *   every visit (no skip); the 12 s timeout is a safety net if the animation script never runs.
  */
-const boot = `(function(d){d.classList.add('js');try{if(location.pathname==='/'&&(!sessionStorage.getItem('disa-intro')||/[?&]intro(=|&|$)/.test(location.search))){d.classList.add('intro');setTimeout(function(){d.classList.remove('intro')},10000)}}catch(e){}})(document.documentElement)`;
+const boot = `(function(d){d.classList.add('js');if(location.pathname==='/'){d.classList.add('intro');setTimeout(function(){d.classList.remove('intro')},12000)}})(document.documentElement)`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
